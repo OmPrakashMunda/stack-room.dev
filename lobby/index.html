@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>StackRoom — Lobby</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+  <!-- Firebase -->
+  <script type="module">
+    import { initializeApp }                  from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
+    import { getAuth, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
+    import {
+      getFirestore, collection, query,
+      orderBy, limit, onSnapshot
+    } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+
+    const firebaseConfig = {
+      apiKey:            "AIzaSyBkJQvDudWPPQ0e8RV31VHEvAQwI7g9Yu0",
+      authDomain:        "stackroom-e8cb4.firebaseapp.com",
+      projectId:         "stackroom-e8cb4",
+      storageBucket:     "stackroom-e8cb4.firebasestorage.app",
+      messagingSenderId: "719550096512",
+      appId:             "1:719550096512:web:eda8b47412f6625d33b265"
+    };
+    const fbApp = initializeApp(firebaseConfig);
+    window.__fb = {
+      auth: getAuth(fbApp),
+      db:   getFirestore(fbApp),
+      fns:  { collection, query, orderBy, limit, onSnapshot, signInWithCustomToken }
+    };
+    window.dispatchEvent(new Event('firebase-ready'));
+  </script>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { accent: '#6366f1' },
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          borderRadius: {
+            none:'0px', sm:'0px', DEFAULT:'0px',
+            md:'0px', lg:'0px', xl:'0px',
+            '2xl':'0px', '3xl':'0px', full:'0px',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * { border-radius: 0 !important; box-sizing: border-box; }
+    html, body { height: 100%; overflow: hidden; background: #060608; color: #e5e5e5; }
+
+    /* ── Preloader ── */
+    #preloader {
+      position: fixed; inset: 0; z-index: 9999;
+      background: #060608;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 24px;
+      transition: opacity 0.6s cubic-bezier(0.23,1,0.32,1),
+                  visibility 0.6s;
+    }
+    #preloader.hidden-loader {
+      opacity: 0; visibility: hidden;
+    }
+    .loader-logo {
+      animation: loader-pulse 1.5s ease-in-out infinite;
+    }
+    @keyframes loader-pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.5; transform: scale(0.92); }
+    }
+    .loader-bar-track {
+      width: 160px; height: 1px;
+      background: rgba(255,255,255,0.06);
+      overflow: hidden;
+    }
+    .loader-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #6366f1, #a5b4fc);
+      width: 0%;
+      transition: width 0.4s cubic-bezier(0.23,1,0.32,1);
+    }
+    .loader-text {
+      font-size: 11px; letter-spacing: 0.15em;
+      color: #333; text-transform: uppercase;
+    }
+
+    /* ── Noise ── */
+    body::after {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 100; opacity: 0.35;
+    }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #6366f1; }
+
+    /* ── Inputs ── */
+    input, textarea {
+      background: #0c0c0f !important;
+      border: 1px solid rgba(255,255,255,0.07) !important;
+      color: #e5e5e5 !important;
+      outline: none !important;
+      transition: border-color 0.25s, box-shadow 0.25s;
+      width: 100%;
+    }
+    input:focus, textarea:focus {
+      border-color: #6366f1 !important;
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.08) !important;
+    }
+    input::placeholder, textarea::placeholder { color: #2a2a2e !important; }
+
+    /* ── Tabs ── */
+    .tab-btn.active {
+      color: #e5e5e5;
+      border-bottom: 2px solid #6366f1;
+    }
+    .tab-btn {
+      color: #444; border-bottom: 2px solid transparent;
+      transition: all 0.2s; position: relative;
+    }
+    .tab-btn:hover { color: #888; }
+
+    /* ── Room items ── */
+    .room-item {
+      border-left: 2px solid transparent;
+      transition: all 0.2s cubic-bezier(0.23,1,0.32,1);
+      cursor: pointer; position: relative; overflow: hidden;
+    }
+    .room-item::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(99,102,241,0.04) 0%, transparent 60%);
+      opacity: 0; transition: opacity 0.2s;
+    }
+    .room-item:hover::before { opacity: 1; }
+    .room-item:hover {
+      background: rgba(255,255,255,0.02);
+      border-left-color: #6366f1;
+    }
+    .room-item.active-room {
+      background: rgba(99,102,241,0.07);
+      border-left-color: #6366f1;
+    }
+    .room-item .last-msg-text { transition: color 0.3s; }
+    .room-item.msg-flash .last-msg-text { color: #818cf8 !important; }
+
+    /* ── Spinner ── */
+    .spinner {
+      border: 2px solid rgba(255,255,255,0.1);
+      border-top-color: #6366f1;
+      width: 14px; height: 14px;
+      animation: spin 0.7s linear infinite;
+      display: inline-block; vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Shake ── */
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20%,60%  { transform: translateX(-5px); }
+      40%,80%  { transform: translateX(5px); }
+    }
+    .shake { animation: shake 0.35s ease; }
+
+    /* ── Unread badge ── */
+    .unread-badge {
+      background: #6366f1; color: white;
+      font-size: 10px; padding: 1px 6px;
+      font-weight: 600; min-width: 18px; text-align: center;
+    }
+
+    /* ── Pulse dot ── */
+    .pulse-dot {
+      width: 6px; height: 6px; background: #22c55e;
+      animation: pulse-anim 2s infinite;
+    }
+    @keyframes pulse-anim { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+
+    /* ── Modal ── */
+    #invite-modal {
+      backdrop-filter: blur(12px);
+      background: rgba(0,0,0,0.8);
+    }
+
+    /* ── Skeleton ── */
+    .skeleton {
+      background: linear-gradient(90deg, #111114 25%, #1a1a1e 50%, #111114 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+    }
+    @keyframes shimmer { to { background-position: -200% 0; } }
+
+    /* ── Tooltip ── */
+    [data-tip] { position: relative; }
+    [data-tip]:hover::after {
+      content: attr(data-tip);
+      position: absolute; bottom: calc(100% + 6px); left: 50%;
+      transform: translateX(-50%);
+      background: #1a1a1e; border: 1px solid rgba(255,255,255,0.08);
+      color: #888; font-size: 11px; white-space: nowrap;
+      padding: 4px 8px; pointer-events: none; z-index: 99;
+    }
+
+    /* ── Live dot ── */
+    .fb-live-dot {
+      width: 5px; height: 5px; background: #22c55e;
+      display: inline-block; margin-left: 4px;
+      vertical-align: middle; animation: pulse-anim 2s infinite;
+    }
+
+    /* ── Glow on active input ── */
+    .form-section {
+      background: #0c0c0f;
+      border: 1px solid rgba(255,255,255,0.05);
+      padding: 28px;
+      position: relative; overflow: hidden;
+    }
+    .form-section::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(99,102,241,0.4), transparent);
+    }
+
+    /* ── Button shimmer ── */
+    .btn-primary {
+      position: relative; overflow: hidden;
+    }
+    .btn-primary::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.08) 50%, transparent 60%);
+      transform: translateX(-100%);
+      transition: transform 0.5s;
+    }
+    .btn-primary:hover::after { transform: translateX(100%); }
+    .btn-primary:hover {
+      box-shadow: 0 0 20px rgba(99,102,241,0.35);
+    }
+
+    /* ── Sidebar gradient ── */
+    #sidebar {
+      background: #0a0a0d;
+      position: relative;
+    }
+    #sidebar::after {
+      content: '';
+      position: absolute; top: 0; right: 0; bottom: 0; width: 1px;
+      background: linear-gradient(to bottom, transparent, rgba(99,102,241,0.15), transparent);
+    }
+
+    /* ── Right panel grid bg ── */
+    #right-panel {
+      background-color: #060608;
+      background-image:
+        linear-gradient(rgba(99,102,241,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(99,102,241,0.025) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    /* ── Orb ── */
+    .bg-orb {
+      position: absolute; pointer-events: none;
+      filter: blur(100px); z-index: 0;
+    }
+
+    /* ── Slide in animation for room items ── */
+    @keyframes slideInRoom {
+      from { opacity: 0; transform: translateX(-10px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    .room-item { animation: slideInRoom 0.35s cubic-bezier(0.23,1,0.32,1) both; }
+
+    /* ── Status bar ── */
+    #status-msg {
+      transition: opacity 0.3s;
+    }
+
+    /* ── Topbar ── */
+    .topbar-line {
+      position: absolute; bottom: 0; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(99,102,241,0.12), transparent);
+    }
+
+    /* ── Corner accent on modal ── */
+    .corner-tl { position:absolute;top:0;left:0;width:16px;height:16px;border-top:1px solid rgba(99,102,241,0.5);border-left:1px solid rgba(99,102,241,0.5); }
+    .corner-tr { position:absolute;top:0;right:0;width:16px;height:16px;border-top:1px solid rgba(99,102,241,0.5);border-right:1px solid rgba(99,102,241,0.5); }
+    .corner-bl { position:absolute;bottom:0;left:0;width:16px;height:16px;border-bottom:1px solid rgba(99,102,241,0.5);border-left:1px solid rgba(99,102,241,0.5); }
+    .corner-br { position:absolute;bottom:0;right:0;width:16px;height:16px;border-bottom:1px solid rgba(99,102,241,0.5);border-right:1px solid rgba(99,102,241,0.5); }
+
+    /* ── Scrolled room list ── */
+    #rooms-list { scroll-behavior: smooth; }
+
+    /* ── User avatar ring ── */
+    #user-avatar {
+      transition: box-shadow 0.2s;
+    }
+    #user-avatar:hover {
+      box-shadow: 0 0 0 2px rgba(99,102,241,0.5);
+    }
+
+    /* ── Progress bar top ── */
+    #top-progress {
+      position: fixed; top: 0; left: 0;
+      height: 2px; width: 0;
+      background: linear-gradient(90deg, #6366f1, #a5b4fc);
+      z-index: 9998; transition: width 0.3s;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased">
+
+<!-- ── Top progress bar ── -->
+<div id="top-progress"></div>
+
+<!-- ══════════════════════════════════════════
+     PRELOADER
+═════════════════════════════════════════════ -->
+<div id="preloader">
+  <div class="loader-logo">
+    <div class="w-10 h-10 bg-accent flex items-center justify-center"
+         style="box-shadow:0 0 30px rgba(99,102,241,0.4)">
+      <svg width="22" height="22" viewBox="0 0 16 16" fill="none">
+        <rect x="1" y="1" width="6" height="6" fill="white" opacity="0.9"/>
+        <rect x="9" y="1" width="6" height="6" fill="white" opacity="0.5"/>
+        <rect x="1" y="9" width="6" height="6" fill="white" opacity="0.5"/>
+        <rect x="9" y="9" width="6" height="6" fill="white" opacity="0.9"/>
+      </svg>
+    </div>
+  </div>
+  <div class="loader-bar-track">
+    <div class="loader-bar-fill" id="loader-bar"></div>
+  </div>
+  <span class="loader-text" id="loader-label">Initializing</span>
+</div>
+
+<!-- ══════════════════════════════════════════
+     MAIN APP
+═════════════════════════════════════════════ -->
+<div class="flex h-screen w-screen overflow-hidden" id="app" style="opacity:0;transition:opacity 0.5s">
+
+  <!-- ── LEFT SIDEBAR ── -->
+  <div id="sidebar" class="flex flex-col w-72 flex-shrink-0 flex-shrink-0">
+
+    <!-- Logo + Status -->
+    <div class="flex items-center justify-between px-4 py-4 border-b border-white/5 relative">
+      <a href="/" class="flex items-center gap-2.5 group">
+        <div class="w-7 h-7 bg-accent flex items-center justify-center
+                    group-hover:shadow-[0_0_16px_rgba(99,102,241,0.5)] transition-shadow">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+            <rect x="1" y="1" width="6" height="6" fill="white" opacity="0.9"/>
+            <rect x="9" y="1" width="6" height="6" fill="white" opacity="0.5"/>
+            <rect x="1" y="9" width="6" height="6" fill="white" opacity="0.5"/>
+            <rect x="9" y="9" width="6" height="6" fill="white" opacity="0.9"/>
+          </svg>
+        </div>
+        <span class="text-sm font-semibold text-white tracking-tight">
+          stack-room<span class="text-accent">.dev</span>
+        </span>
+      </a>
+      <div class="flex items-center gap-1.5 px-2 py-1 border border-white/5 bg-white/3">
+        <div class="pulse-dot"></div>
+        <span class="text-[10px] text-gray-600 font-medium" id="firebase-status">connecting</span>
+      </div>
+    </div>
+
+    <!-- User Profile -->
+    <div class="flex items-center gap-3 px-4 py-3 border-b border-white/5
+                bg-white/[0.01]">
+      <div class="relative flex-shrink-0">
+        <img id="user-avatar" src="" alt=""
+             class="w-9 h-9 object-cover border border-white/10 bg-white/5"/>
+        <div class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-500
+                    border-2 border-[#0a0a0d]"></div>
+      </div>
+      <div class="flex-1 min-w-0">
+        <p id="user-name"  class="text-sm font-medium text-white truncate leading-tight"></p>
+        <p id="user-email" class="text-[11px] text-gray-600 truncate mt-0.5"></p>
+      </div>
+      <div class="flex items-center gap-1">
+        <a href="/account/" data-tip="My Account"
+           class="w-7 h-7 flex items-center justify-center text-gray-700
+                  hover:text-gray-400 hover:bg-white/5 transition-all">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+              d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+          </svg>
+        </a>
+        <a href="/auth/logout/" data-tip="Sign out"
+           class="w-7 h-7 flex items-center justify-center text-gray-700
+                  hover:text-red-400 hover:bg-red-500/5 transition-all">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h6a2 2 0 012 2v1"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+
+    <!-- Rooms Header -->
+    <div class="flex items-center justify-between px-4 py-3">
+      <span class="text-[10px] text-gray-600 uppercase tracking-[0.15em] font-semibold">Rooms</span>
+      <span id="rooms-count"
+            class="text-[10px] text-gray-700 px-1.5 py-0.5 bg-white/4 border border-white/5">—</span>
+    </div>
+
+    <!-- Rooms List -->
+    <div id="rooms-list" class="flex-1 overflow-y-auto">
+      <div class="skeleton-item px-4 py-3 flex items-center gap-3">
+        <div class="skeleton w-9 h-9 flex-shrink-0"></div>
+        <div class="flex-1 space-y-2">
+          <div class="skeleton h-2.5 w-3/4"></div>
+          <div class="skeleton h-2 w-1/2"></div>
+        </div>
+      </div>
+      <div class="skeleton-item px-4 py-3 flex items-center gap-3">
+        <div class="skeleton w-9 h-9 flex-shrink-0"></div>
+        <div class="flex-1 space-y-2">
+          <div class="skeleton h-2.5 w-2/3"></div>
+          <div class="skeleton h-2 w-2/5"></div>
+        </div>
+      </div>
+      <div class="skeleton-item px-4 py-3 flex items-center gap-3">
+        <div class="skeleton w-9 h-9 flex-shrink-0"></div>
+        <div class="flex-1 space-y-2">
+          <div class="skeleton h-2.5 w-1/2"></div>
+          <div class="skeleton h-2 w-1/3"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty state -->
+    <div id="rooms-empty" class="hidden flex-1 flex flex-col items-center justify-center px-6 text-center pb-10">
+      <div class="w-12 h-12 bg-white/3 border border-white/5 flex items-center justify-center mb-4">
+        <svg class="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+            d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+        </svg>
+      </div>
+      <p class="text-sm text-gray-600 font-medium">No rooms yet</p>
+      <p class="text-xs text-gray-700 mt-1">Create or join one →</p>
+    </div>
+
+    <!-- Sidebar footer -->
+    <div class="px-4 py-3 border-t border-white/5 flex items-center gap-2">
+      <div class="w-1.5 h-1.5 bg-green-400" style="animation: pulse-anim 2s infinite"></div>
+      <span class="text-[10px] text-gray-700">All systems operational</span>
+    </div>
+  </div>
+
+  <!-- ── RIGHT PANEL ── -->
+  <div id="right-panel" class="flex-1 flex flex-col overflow-hidden relative">
+
+    <!-- Background orb -->
+    <div class="bg-orb w-96 h-96 top-[-100px] right-[-50px]"
+         style="background:radial-gradient(circle, rgba(99,102,241,0.07) 0%, transparent 70%)"></div>
+
+    <!-- Top bar -->
+    <div class="relative flex items-center justify-between px-8 py-4 border-b border-white/5
+                bg-[#060608]/60 backdrop-blur-sm z-10">
+      <div class="topbar-line"></div>
+      <div>
+        <h1 class="text-base font-semibold text-white leading-tight">
+          Welcome back, <span id="greeting-name" class="text-accent">Developer</span>
+        </h1>
+        <p class="text-xs text-gray-600 mt-0.5">
+          Create a new room or join one with an invite code.
+        </p>
+      </div>
+      <div class="flex items-center gap-4">
+        <div class="text-xs text-gray-700 font-mono tabular-nums" id="current-time"></div>
+        <div class="hidden md:flex items-center gap-1.5 text-[10px] text-gray-700
+                    px-2 py-1 border border-white/5">
+          <span class="w-1 h-1 bg-green-400"></span>
+          Firebase live
+        </div>
+      </div>
+    </div>
+
+    <!-- Form area -->
+    <div class="flex-1 overflow-y-auto flex items-center justify-center px-8 py-10 relative z-10">
+      <div class="w-full max-w-lg">
+
+        <!-- Tabs -->
+        <div class="flex gap-0 border-b border-white/8 mb-8">
+          <button class="tab-btn active pb-3 pr-6 text-sm font-medium" data-tab="create">
+            Create Room
+          </button>
+          <button class="tab-btn pb-3 px-6 text-sm font-medium" data-tab="join">
+            Join Room
+          </button>
+        </div>
+
+        <!-- CREATE TAB -->
+        <div id="tab-create">
+          <div class="form-section">
+            <div class="space-y-5">
+              <div>
+                <label class="text-xs text-gray-500 block mb-2 font-medium">
+                  Room Name <span class="text-red-400">*</span>
+                </label>
+                <input id="create-name" type="text" placeholder="e.g. Backend Team"
+                       class="px-4 py-2.5 text-sm" maxlength="100"/>
+                <p id="name-error" class="text-xs text-red-400 mt-1.5 hidden"></p>
+              </div>
+              <div>
+                <label class="text-xs text-gray-500 block mb-2 font-medium">
+                  Description
+                  <span class="text-gray-700 font-normal ml-1">— optional</span>
+                </label>
+                <textarea id="create-desc" placeholder="What is this room for?"
+                  rows="3" class="px-4 py-2.5 text-sm resize-none" maxlength="300"></textarea>
+                <div class="flex justify-end mt-1.5">
+                  <span id="desc-count" class="text-[11px] text-gray-700">0 / 300</span>
+                </div>
+              </div>
+              <div>
+                <label class="text-xs text-gray-500 block mb-2 font-medium">
+                  GitHub Repo URL
+                  <span class="text-gray-700 font-normal ml-1">— optional</span>
+                </label>
+                <input id="create-github" type="url"
+                       placeholder="https://github.com/user/repo" class="px-4 py-2.5 text-sm"/>
+                <p id="github-error" class="text-xs text-red-400 mt-1.5 hidden"></p>
+              </div>
+              <button id="create-btn"
+                class="btn-primary w-full py-3 bg-accent hover:bg-indigo-500 text-white text-sm
+                       font-medium transition-all duration-300 flex items-center justify-center gap-2">
+                Create Room & Get Invite Link
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- JOIN TAB -->
+        <div id="tab-join" class="hidden">
+          <div class="form-section">
+            <div class="space-y-5">
+              <div>
+                <label class="text-xs text-gray-500 block mb-2 font-medium">Invite Code</label>
+                <input id="join-code" type="text" placeholder="e.g. a3f9bc12"
+                       class="px-4 py-2.5 text-sm font-mono tracking-widest" maxlength="20"/>
+                <p id="join-error" class="text-xs text-red-400 mt-1.5 hidden"></p>
+              </div>
+              <button id="join-btn"
+                class="btn-primary w-full py-3 bg-accent hover:bg-indigo-500 text-white text-sm
+                       font-medium transition-all duration-300 flex items-center justify-center gap-2">
+                Join Room
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                </svg>
+              </button>
+              <p class="text-xs text-gray-700 text-center pt-1">
+                Got an invite link? Opening it will auto-fill this code.
+              </p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Status bar -->
+    <div class="relative z-10 px-8 py-2.5 border-t border-white/5 flex items-center justify-between
+                bg-[#060608]/80 backdrop-blur-sm">
+      <div class="flex items-center gap-2">
+        <div class="w-1 h-1 bg-accent"></div>
+        <p class="text-[11px] text-gray-700">stack-room.dev</p>
+      </div>
+      <div id="status-msg" class="text-[11px] text-gray-600"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     INVITE MODAL
+═════════════════════════════════════════════ -->
+<div id="invite-modal" class="fixed inset-0 z-50 hidden items-center justify-center px-6">
+  <div class="w-full max-w-md bg-[#0e0e12] border border-white/10 p-8 relative
+              animate-[fadeInScale_0.3s_cubic-bezier(0.23,1,0.32,1)_forwards]"
+       style="box-shadow:0 0 80px rgba(99,102,241,0.2), 0 0 0 1px rgba(99,102,241,0.08)">
+    <div class="corner-tl"></div>
+    <div class="corner-tr"></div>
+    <div class="corner-bl"></div>
+    <div class="corner-br"></div>
+
+    <div class="flex items-center gap-3 mb-6">
+      <div class="w-9 h-9 bg-accent/15 border border-accent/30 flex items-center justify-center"
+           style="box-shadow:0 0 16px rgba(99,102,241,0.2)">
+        <svg class="w-4 h-4 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+        </svg>
+      </div>
+      <div>
+        <h3 class="font-semibold text-white text-sm">Room Created</h3>
+        <p class="text-xs text-gray-500 mt-0.5" id="modal-room-name"></p>
+      </div>
+    </div>
+
+    <div class="space-y-4 mb-6">
+      <div>
+        <label class="text-[10px] text-gray-600 uppercase tracking-widest block mb-2">Invite Link</label>
+        <div class="flex">
+          <input id="invite-link-input" type="text" readonly
+            class="flex-1 px-3 py-2.5 text-xs font-mono text-gray-400 border border-white/8 select-all"
+            style="background:#0a0a0d !important;"/>
+          <button id="copy-link-btn"
+            class="btn-primary px-4 py-2.5 bg-accent hover:bg-indigo-500 text-white text-xs
+                   font-medium transition-all flex-shrink-0">
+            Copy
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <label class="text-[10px] text-gray-600 uppercase tracking-widest block mb-2">Room Code</label>
+        <div class="flex items-center justify-between px-3 py-2.5 border border-white/8"
+             style="background:#0a0a0d;">
+          <span id="invite-code-display"
+                class="text-sm font-mono text-accent tracking-[0.2em]"></span>
+          <button id="copy-code-btn"
+                  class="text-xs text-gray-600 hover:text-accent transition-colors">
+            Copy code
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex gap-3">
+      <button id="modal-enter-btn"
+        class="btn-primary flex-1 py-3 bg-accent hover:bg-indigo-500 text-white
+               text-sm font-medium transition-all flex items-center justify-center gap-2">
+        Enter Room
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+        </svg>
+      </button>
+      <button id="modal-close-btn"
+        class="px-5 py-3 border border-white/10 hover:border-white/20
+               text-gray-400 hover:text-white text-sm transition-all">
+        Later
+      </button>
+    </div>
+  </div>
+</div>
+
+<style>
+  @keyframes fadeInScale {
+    from { opacity: 0; transform: scale(0.96) translateY(8px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+</style>
+
+<script>
+$(document).ready(function () {
+
+  // ── Preloader progress ──────────────────────────────────────
+  let loaderProgress = 0;
+  function setLoaderProgress(val, label) {
+    loaderProgress = val;
+    $('#loader-bar').css('width', val + '%');
+    if (label) $('#loader-label').text(label);
+  }
+  function hidePreloader() {
+    $('#preloader').addClass('hidden-loader');
+    $('#app').css('opacity', '1');
+    setTimeout(() => $('#preloader').remove(), 700);
+  }
+
+  setLoaderProgress(20, 'Loading fonts');
+  setTimeout(() => setLoaderProgress(40, 'Connecting Firebase'), 300);
+
+  // ── Clock ──────────────────────────────────────────────────
+  function updateClock() {
+    $('#current-time').text(new Date().toLocaleTimeString('en-IN', {
+      hour:'2-digit', minute:'2-digit', second:'2-digit'
+    }));
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // ── Top progress bar helper ────────────────────────────────
+  function topProgress(pct) {
+    $('#top-progress').css('width', pct + '%');
+    if (pct >= 100) setTimeout(() => $('#top-progress').css('width','0'), 500);
+  }
+
+  let currentUser     = null;
+  let createdRoomCode = null;
+  let roomUnsubs      = {};
+  let fbReady         = false;
+
+  // ── Wait for Firebase ──────────────────────────────────────
+  function waitForFirebase(cb) {
+    if (window.__fb) return cb();
+    window.addEventListener('firebase-ready', cb, { once:true });
+  }
+
+  // ── Auth ───────────────────────────────────────────────────
+  setLoaderProgress(55, 'Authenticating');
+  $.ajax({
+    url: '/api/auth/me/',
+    method: 'GET',
+    xhrFields: { withCredentials: true },
+    success: function(user) {
+      currentUser = user;
+      $('#user-avatar').attr('src', user.avatar_url || '');
+      $('#user-name').text(user.name);
+      $('#user-email').text(user.email);
+      $('#greeting-name').text((user.name || 'Developer').split(' ')[0]);
+
+      setLoaderProgress(70, 'Connecting to Firebase');
+
+      waitForFirebase(() => {
+        const { auth, fns } = window.__fb;
+        $.ajax({
+          url: '/api/auth/firebase-token/',
+          method: 'GET',
+          xhrFields: { withCredentials: true },
+          success: async function(fbRes) {
+            try {
+              await fns.signInWithCustomToken(auth, fbRes.token);
+              fbReady = true;
+              $('#firebase-status').text('live');
+            } catch(e) {
+              console.warn('Firebase auth failed:', e);
+              $('#firebase-status').text('online');
+            }
+            setLoaderProgress(85, 'Loading rooms');
+            loadRooms();
+          },
+          error: function() {
+            setLoaderProgress(85, 'Loading rooms');
+            loadRooms();
+          }
+        });
+      });
+    },
+    error: function() {
+      window.location.href = '/auth/google/';
+    }
+  });
+
+  // ── Load rooms ─────────────────────────────────────────────
+  function loadRooms() {
+    topProgress(30);
+    $.ajax({
+      url: '/api/rooms/mine/',
+      method: 'GET',
+      xhrFields: { withCredentials: true },
+      success: function(rooms) {
+        $('.skeleton-item').remove();
+        topProgress(100);
+        setLoaderProgress(100, 'Ready');
+
+        if (!rooms || rooms.length === 0) {
+          $('#rooms-list').hide();
+          $('#rooms-empty').removeClass('hidden').addClass('flex');
+          $('#rooms-count').text('0');
+          hidePreloader();
+          return;
+        }
+
+        $('#rooms-count').text(rooms.length);
+        $('#rooms-list').show().empty();
+
+        rooms.forEach((room, i) => {
+          const el = renderRoom(room);
+          // Stagger animations
+          setTimeout(() => {
+            if (fbReady) attachFirebaseListener(room);
+          }, i * 60);
+        });
+
+        setStatus(`${rooms.length} room${rooms.length > 1 ? 's' : ''} loaded`);
+        hidePreloader();
+      },
+      error: function() {
+        $('.skeleton-item').remove();
+        $('#rooms-empty').removeClass('hidden').addClass('flex');
+        setStatus('Failed to load rooms');
+        setLoaderProgress(100, 'Error');
+        hidePreloader();
+      }
+    });
+  }
+
+  // ── Render room ────────────────────────────────────────────
+  function renderRoom(room) {
+    const colors = ['#6366f1','#8b5cf6','#06b6d4','#10b981','#f59e0b','#ef4444'];
+    const ci     = (room.id || room.name.charCodeAt(0)) % colors.length;
+    const clr    = colors[ci];
+    const initials = (room.name||'R').split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
+
+    const unreadHtml = (room.unread_count > 0)
+      ? `<span class="unread-badge">${room.unread_count > 99 ? '99+' : room.unread_count}</span>`
+      : '';
+
+    const lastMsgText = formatLastMsg(room.last_message_content, room.last_message_sender, room.is_ai_last);
+    const lastMsgTime = room.last_message_at ? timeAgo(room.last_message_at) : '';
+
+    const roleHtml = room.role === 'admin'
+      ? `<span class="text-[9px] text-accent uppercase tracking-wider px-1 py-0.5 bg-accent/10 border border-accent/20">owner</span>`
+      : '';
+
+    const html = `
+      <div class="room-item px-4 py-3 flex items-center gap-3"
+           id="room-item-${room.id}"
+           data-room-id="${room.id}"
+           data-code="${esc(room.invite_code||room.code||'')}"
+           onclick="window.location.href='/room/${esc(room.invite_code||room.code||'')}/'">
+        <div class="w-9 h-9 flex-shrink-0 flex items-center justify-center text-xs font-bold flex-shrink-0"
+             style="background:${clr}18;border:1px solid ${clr}35;color:${clr}">
+          ${initials}
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-1.5 mb-0.5">
+            <span class="text-sm font-medium text-white truncate">${esc(room.name)}</span>
+            ${roleHtml}
+          </div>
+          <p class="last-msg-text text-xs text-gray-600 truncate">${lastMsgText}</p>
+        </div>
+        <div class="flex flex-col items-end gap-1.5 flex-shrink-0">
+          ${unreadHtml}
+          <span class="last-msg-time text-[10px] text-gray-700 tabular-nums">${lastMsgTime}</span>
+        </div>
+      </div>`;
+
+    $('#rooms-list').append(html);
+  }
+
+  // ── Firebase listener (unchanged logic) ───────────────────
+  function attachFirebaseListener(room) {
+    if (!window.__fb || !room.id) return;
+    if (roomUnsubs[room.id]) { roomUnsubs[room.id](); delete roomUnsubs[room.id]; }
+
+    const { db, fns } = window.__fb;
+    const { collection, query, orderBy, limit, onSnapshot } = fns;
+
+    const msgsRef = collection(db, `rooms/${room.id}/messages`);
+    const q       = query(msgsRef, orderBy('created_at','desc'), limit(1));
+
+    const unsub = onSnapshot(q, (snap) => {
+      if (snap.empty) return;
+      updateRoomLastMessage(room.id, snap.docs[0].data());
+    }, (err) => {
+      console.warn(`[Firebase] room ${room.id}:`, err.message);
+    });
+
+    roomUnsubs[room.id] = unsub;
+  }
+
+  function updateRoomLastMessage(roomId, msg) {
+    const item = $(`#room-item-${roomId}`);
+    if (!item.length) return;
+    const isAI   = msg.is_ai_response === true;
+    const isCode = msg.type === 'code';
+    const sender = msg.user_name || 'Someone';
+    const ts     = msg.created_at?.toDate?.() || new Date();
+    item.find('.last-msg-text').html(formatLastMsg(msg.content, sender, isAI, isCode, msg.attachments));
+    item.find('.last-msg-time').text(timeAgo(ts));
+    item.addClass('msg-flash');
+    setTimeout(() => item.removeClass('msg-flash'), 1200);
+    const list = $('#rooms-list');
+    item.detach().prependTo(list);
+  }
+
+  function formatLastMsg(content, sender, isAI, isCode, attachments) {
+    if (!content && !attachments?.length)
+      return `<span class="italic text-gray-700">No messages yet</span>`;
+    if (isAI)
+      return `<span class="text-indigo-400">AI:</span> <span class="text-gray-600">${esc(truncate(content||'',40))}</span>`;
+    if (isCode)
+      return `<span class="text-gray-600">${esc(sender)}:</span> <span class="text-emerald-600/80">▸ code snippet</span>`;
+    if (attachments?.length)
+      return `<span class="text-gray-600">${esc(sender)}:</span> <span class="text-gray-500">📎 ${attachments.length} file${attachments.length>1?'s':''}</span>`;
+    return `<span class="text-gray-600">${esc(sender||'')}${sender?':':''}</span> <span class="text-gray-500">${esc(truncate(content||'',40))}</span>`;
+  }
+
+  // ── Tabs ───────────────────────────────────────────────────
+  $('.tab-btn').on('click', function() {
+    const tab = $(this).data('tab');
+    $('.tab-btn').removeClass('active');
+    $(this).addClass('active');
+    $('#tab-create, #tab-join').addClass('hidden');
+    $(`#tab-${tab}`).removeClass('hidden');
+  });
+
+  // ── Desc counter ──────────────────────────────────────────
+  $('#create-desc').on('input', function() {
+    const len = $(this).val().length;
+    $('#desc-count').text(`${len} / 300`);
+    $('#desc-count').toggleClass('text-yellow-500', len > 250)
+                    .toggleClass('text-gray-700',   len <= 250);
+  });
+
+  // ── Create room ───────────────────────────────────────────
+  $('#create-btn').on('click', function() {
+    const name   = $('#create-name').val().trim();
+    const desc   = $('#create-desc').val().trim();
+    const github = $('#create-github').val().trim();
+    $('#name-error, #github-error').addClass('hidden').text('');
+    let valid = true;
+    if (!name) { showFieldError('#create-name','#name-error','Room name is required.'); valid = false; }
+    if (github && !/^https:\/\/(www\.)?github\.com\/[^\s/]+\/[^\s/]+/.test(github)) {
+      showFieldError('#create-github','#github-error','Enter a valid GitHub repository URL.'); valid = false;
+    }
+    if (!valid) return;
+    setLoading('#create-btn', true, 'Creating');
+    setStatus('Creating room...');
+    topProgress(50);
+    $.ajax({
+      url: '/api/rooms/create/',
+      method: 'POST',
+      contentType: 'application/json',
+      data: JSON.stringify({ name, description: desc, github_repo: github }),
+      xhrFields: { withCredentials: true },
+      success: function(res) {
+        topProgress(100);
+        setLoading('#create-btn', false, 'Create Room & Get Invite Link');
+        createdRoomCode = res.invite_code || res.code;
+        setStatus('Room created!');
+        openInviteModal(res);
+      },
+      error: function(xhr) {
+        topProgress(100);
+        setLoading('#create-btn', false, 'Create Room & Get Invite Link');
+        const msg = xhr.responseJSON?.error || xhr.responseJSON?.detail || 'Failed to create room.';
+        showFieldError('#create-name','#name-error', msg);
+        setStatus('Error: ' + msg);
+      }
+    });
+  });
+
+  // ── Join room ─────────────────────────────────────────────
+  $('#join-btn').on('click', function() {
+    const code = $('#join-code').val().trim();
+    $('#join-error').addClass('hidden').text('');
+    if (!code) { showFieldError('#join-code','#join-error','Please enter an invite code.'); return; }
+    setLoading('#join-btn', true, 'Joining');
+    setStatus('Joining room...');
+    topProgress(50);
+    $.ajax({
+      url: '/api/rooms/join/',
+      method: 'POST',
+      contentType: 'application/json',
+      data: JSON.stringify({ invite_code: code }),
+      xhrFields: { withCredentials: true },
+      success: function(res) {
+        topProgress(100);
+        setStatus('Joined! Redirecting...');
+        window.location.href = `/room/${res.invite_code || res.code}/`;
+      },
+      error: function(xhr) {
+        topProgress(100);
+        setLoading('#join-btn', false, 'Join Room');
+        const msg = xhr.responseJSON?.error || xhr.responseJSON?.detail || 'Invalid or expired invite code.';
+        showFieldError('#join-code','#join-error', msg);
+        setStatus('Error: ' + msg);
+      }
+    });
+  });
+
+  $('#join-code').on('keydown',   e => { if (e.key==='Enter') $('#join-btn').trigger('click'); });
+  $('#create-name').on('keydown', e => { if (e.key==='Enter') $('#create-btn').trigger('click'); });
+
+  // ── Invite modal ──────────────────────────────────────────
+  function openInviteModal(room) {
+    const code = room.invite_code || room.code || '';
+    const link = `${window.location.origin}/join/${code}/`;
+    $('#modal-room-name').text(room.name);
+    $('#invite-link-input').val(link);
+    $('#invite-code-display').text(code);
+    $('#invite-modal').removeClass('hidden').addClass('flex');
+  }
+
+  $('#copy-link-btn').on('click', function() {
+    copyToClipboard($('#invite-link-input').val());
+    $(this).text('Copied ✓');
+    setTimeout(() => $(this).text('Copy'), 2000);
+  });
+  $('#copy-code-btn').on('click', function() {
+    copyToClipboard($('#invite-code-display').text());
+    $(this).text('Copied ✓');
+    setTimeout(() => $(this).text('Copy code'), 2000);
+  });
+  $('#modal-enter-btn').on('click', function() {
+    if (createdRoomCode) window.location.href = `/room/${createdRoomCode}/`;
+  });
+  $('#modal-close-btn').on('click', function() {
+    $('#invite-modal').addClass('hidden').removeClass('flex');
+    $('#create-name, #create-desc, #create-github').val('');
+    $('#desc-count').text('0 / 300');
+    Object.values(roomUnsubs).forEach(fn => fn?.());
+    roomUnsubs = {};
+    $('.skeleton-item').remove();
+    $('#rooms-list').empty().show();
+    for (let i=0;i<3;i++) {
+      $('#rooms-list').append(`
+        <div class="skeleton-item px-4 py-3 flex items-center gap-3">
+          <div class="skeleton w-9 h-9 flex-shrink-0"></div>
+          <div class="flex-1 space-y-2">
+            <div class="skeleton h-2.5 w-3/4"></div>
+            <div class="skeleton h-2 w-1/2"></div>
+          </div>
+        </div>`);
+    }
+    loadRooms();
+  });
+  $('#invite-modal').on('click', function(e) {
+    if ($(e.target).is('#invite-modal')) $('#modal-close-btn').trigger('click');
+  });
+
+  // ── Pre-fill join code from URL param ─────────────────────
+  const codeParam = new URLSearchParams(window.location.search).get('code');
+  if (codeParam) {
+    $('#join-code').val(codeParam);
+    $('[data-tab="join"]').trigger('click');
+  }
+
+  // ── Cleanup ───────────────────────────────────────────────
+  window.addEventListener('beforeunload', () => {
+    Object.values(roomUnsubs).forEach(fn => fn?.());
+  });
+
+  // ── Helpers ───────────────────────────────────────────────
+  function showFieldError(inputSel, errorSel, msg) {
+    $(errorSel).text(msg).removeClass('hidden');
+    $(inputSel).addClass('shake');
+    setTimeout(() => $(inputSel).removeClass('shake'), 400);
+  }
+
+  function setLoading(btn, loading, label) {
+    if (loading) {
+      $(btn).prop('disabled',true)
+            .html(`<span class="spinner"></span>&nbsp;${label}…`)
+            .addClass('opacity-60 cursor-not-allowed');
+    } else {
+      $(btn).prop('disabled',false)
+            .html(`${label} <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>`)
+            .removeClass('opacity-60 cursor-not-allowed');
+    }
+  }
+
+  function setStatus(msg) {
+    $('#status-msg').text(msg);
+    setTimeout(() => $('#status-msg').text(''), 4000);
+  }
+
+  function copyToClipboard(text) {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text);
+    } else {
+      const el = document.createElement('textarea');
+      el.value = text;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+    }
+  }
+
+  function esc(s) { return $('<div>').text(String(s||'')).html(); }
+  function truncate(s, n) { return s.length > n ? s.substring(0,n)+'…' : s; }
+  function timeAgo(d) {
+    const date = d instanceof Date ? d : new Date(d);
+    if (isNaN(date)) return '';
+    const diff = Math.floor((Date.now() - date.getTime()) / 1000);
+    if (diff < 60)    return 'now';
+    if (diff < 3600)  return Math.floor(diff/60)   + 'm';
+    if (diff < 86400) return Math.floor(diff/3600)  + 'h';
+    return              Math.floor(diff/86400) + 'd';
+  }
+
+});
+</script>
+</body>
+</html>

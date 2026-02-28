@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>StackRoom — Join Room</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { accent: '#6366f1' },
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          borderRadius: {
+            none: '0px', sm: '0px', DEFAULT: '0px',
+            md: '0px', lg: '0px', xl: '0px',
+            '2xl': '0px', '3xl': '0px', full: '0px',
+          }
+        }
+      }
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    * { border-radius: 0 !important; box-sizing: border-box; }
+    html, body { height: 100%; overflow: hidden; background: #0a0a0a; color: #e5e5e5; }
+
+    .hero-grid {
+      background-image:
+        linear-gradient(rgba(99,102,241,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(99,102,241,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    input {
+      background: #111 !important;
+      border: 1px solid rgba(255,255,255,0.08) !important;
+      color: #e5e5e5 !important;
+      outline: none !important;
+      transition: border-color 0.2s;
+      width: 100%;
+    }
+    input:focus { border-color: #6366f1 !important; }
+    input::placeholder { color: #333 !important; }
+
+    .spinner {
+      border: 2px solid rgba(255,255,255,0.1);
+      border-top-color: #6366f1;
+      width: 14px; height: 14px;
+      animation: spin 0.7s linear infinite;
+      display: inline-block; vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20%,60%  { transform: translateX(-5px); }
+      40%,80%  { transform: translateX(5px); }
+    }
+    .shake { animation: shake 0.35s ease; }
+
+    @keyframes fadein {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fadein { animation: fadein 0.3s ease forwards; }
+
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #222; }
+  </style>
+</head>
+<body class="font-sans antialiased">
+
+<div class="hero-grid h-screen w-screen flex flex-col items-center justify-center px-6">
+
+  <!-- Logo -->
+  <a href="/" class="flex items-center gap-2 mb-12">
+    <div class="w-6 h-6 bg-accent flex items-center justify-center">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+        <rect x="1" y="1" width="6" height="6" fill="white" opacity="0.9"/>
+        <rect x="9" y="1" width="6" height="6" fill="white" opacity="0.5"/>
+        <rect x="1" y="9" width="6" height="6" fill="white" opacity="0.5"/>
+        <rect x="9" y="9" width="6" height="6" fill="white" opacity="0.9"/>
+      </svg>
+    </div>
+    <span class="text-sm font-semibold text-white tracking-tight">
+      stack-room<span class="text-accent">.dev</span>
+    </span>
+  </a>
+
+  <!-- STATE: Loading (default) -->
+  <div id="state-loading" class="text-center">
+    <div class="spinner mx-auto mb-4" style="width:20px;height:20px;"></div>
+    <p class="text-sm text-gray-500">Looking up invite code...</p>
+  </div>
+
+  <!-- STATE: Room Preview (shown after room is fetched) -->
+  <div id="state-preview" class="hidden fadein w-full max-w-sm">
+
+    <div class="border border-white/8 bg-[#111]" style="box-shadow: 0 0 60px rgba(99,102,241,0.1);">
+
+      <!-- Room header -->
+      <div class="p-6 border-b border-white/5">
+        <div class="flex items-center gap-4 mb-4">
+          <div id="room-initials"
+               class="w-12 h-12 flex items-center justify-center text-sm font-bold flex-shrink-0 border"
+               style="background: rgba(99,102,241,0.15); border-color: rgba(99,102,241,0.3); color: #6366f1;">
+          </div>
+          <div class="flex-1 min-w-0">
+            <h2 id="room-name" class="text-base font-semibold text-white truncate"></h2>
+            <p id="room-desc" class="text-xs text-gray-500 mt-0.5 truncate"></p>
+          </div>
+        </div>
+
+        <!-- Room meta -->
+        <div class="flex items-center gap-4">
+          <div class="flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0"/>
+            </svg>
+            <span id="room-members" class="text-xs text-gray-500"></span>
+          </div>
+          <div id="room-github-wrap" class="hidden flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-gray-600" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+            </svg>
+            <a id="room-github-link" href="#" target="_blank"
+               class="text-xs text-gray-500 hover:text-accent transition-colors">GitHub Repo</a>
+          </div>
+          <div class="flex items-center gap-1.5 ml-auto">
+            <span class="text-[10px] text-gray-700 uppercase tracking-wider">Code:</span>
+            <span id="room-code" class="text-xs font-mono text-accent tracking-widest"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Already a member notice -->
+      <div id="already-member" class="hidden px-6 py-3 bg-indigo-500/5 border-b border-accent/10">
+        <p class="text-xs text-accent">✓ You are already a member of this room.</p>
+      </div>
+
+      <!-- Action -->
+      <div class="p-6">
+
+        <!-- Not logged in -->
+        <div id="action-login" class="hidden">
+          <p class="text-xs text-gray-500 mb-4 leading-relaxed">
+            Sign in with Google to join <strong class="text-white room-name-inline"></strong>.
+          </p>
+          <a id="google-signin-btn"
+             class="w-full py-3 bg-accent hover:bg-indigo-500 text-white text-sm font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none">
+              <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+              <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+              <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+              <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+            </svg>
+            Continue with Google
+          </a>
+        </div>
+
+        <!-- Logged in, not a member -->
+        <div id="action-join" class="hidden">
+          <p class="text-xs text-gray-500 mb-4 leading-relaxed">
+            You're joining as <strong class="text-white" id="joining-as"></strong>.
+          </p>
+          <button id="join-confirm-btn"
+            class="w-full py-3 bg-accent hover:bg-indigo-500 text-white text-sm font-medium transition-colors flex items-center justify-center gap-2">
+            Join Room →
+          </button>
+        </div>
+
+        <!-- Already a member -->
+        <div id="action-enter" class="hidden">
+          <button id="enter-room-btn"
+            class="w-full py-3 bg-accent hover:bg-indigo-500 text-white text-sm font-medium transition-colors flex items-center justify-center gap-2">
+            Enter Room →
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <p class="text-center text-xs text-gray-700 mt-4">
+      <a href="/lobby/" class="hover:text-gray-500 transition-colors">← Back to Lobby</a>
+    </p>
+
+  </div>
+
+  <!-- STATE: Invalid -->
+  <div id="state-invalid" class="hidden fadein text-center">
+    <div class="w-12 h-12 border border-red-500/20 bg-red-500/5 flex items-center justify-center mx-auto mb-4">
+      <svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12"/>
+      </svg>
+    </div>
+    <h2 class="text-base font-semibold text-white mb-2">Invalid Invite Link</h2>
+    <p class="text-sm text-gray-500 mb-6">This invite code doesn't exist or has expired.</p>
+    <a href="/lobby/"
+       class="inline-block px-6 py-2.5 bg-accent hover:bg-indigo-500 text-white text-sm font-medium transition-colors">
+      Go to Lobby
+    </a>
+  </div>
+
+</div>
+
+<script>
+$(document).ready(function () {
+
+  // Extract invite code from URL: /join/a3f9bc12/
+  const pathParts = window.location.pathname.split('/').filter(Boolean);
+  const inviteCode = pathParts[1] ?? null; // ["join", "a3f9bc12"]
+
+  let currentUser  = null;
+  let roomData     = null;
+  let isMember     = false;
+
+  if (!inviteCode) {
+    showState('invalid');
+    return;
+  }
+
+  // ── 1. Check auth + fetch room in parallel ────
+  const authReq = $.ajax({
+    url: '/api/auth/me/',
+    method: 'GET',
+    xhrFields: { withCredentials: true }
+  });
+
+  const roomReq = $.ajax({
+    url: `/api/rooms/preview/${inviteCode}/`,
+    method: 'GET',
+    xhrFields: { withCredentials: true }
+  });
+
+  $.when(authReq, roomReq)
+    .done(function (authRes, roomRes) {
+      currentUser = authRes[0];
+      roomData    = roomRes[0];
+      renderPreview();
+    })
+    .fail(function (authFail, roomFail) {
+      // Auth failed but room might be valid
+      if (roomFail && roomFail.status === 404) {
+        showState('invalid');
+        return;
+      }
+      // Room valid but not logged in
+      if (authFail && authFail.status === 401) {
+        // Fetch room alone
+        $.ajax({
+          url: `/api/rooms/preview/${inviteCode}/`,
+          method: 'GET',
+          success: function (room) {
+            roomData = room;
+            renderPreview();
+          },
+          error: function () { showState('invalid'); }
+        });
+      } else {
+        showState('invalid');
+      }
+    });
+
+  // ── 2. Render preview card ─────────────────────
+  function renderPreview() {
+    if (!roomData) { showState('invalid'); return; }
+
+    const initials = roomData.name.split(' ')
+      .map(w => w[0]).join('').substring(0, 2).toUpperCase();
+
+    $('#room-initials').text(initials);
+    $('#room-name').text(roomData.name);
+    $('#room-code').text(roomData.invite_code);
+    $('#room-members').text(`${roomData.member_count} member${roomData.member_count !== 1 ? 's' : ''}`);
+
+    if (roomData.description) {
+      $('#room-desc').text(roomData.description);
+    } else {
+      $('#room-desc').text('No description').addClass('text-gray-700').removeClass('text-gray-500');
+    }
+
+    if (roomData.github_repo) {
+      $('#room-github-link').attr('href', roomData.github_repo);
+      $('#room-github-wrap').removeClass('hidden').addClass('flex');
+    }
+
+    isMember = roomData.is_member ?? false;
+
+    // Determine action state
+    if (!currentUser) {
+      // Not logged in
+      $('.room-name-inline').text(roomData.name);
+      // Store invite code in session via redirect after login
+      $('#google-signin-btn').on('click', function () {
+        window.location.href = `/auth/google/?redirect=/join/${inviteCode}/`;
+      });
+      $('#action-login').removeClass('hidden');
+    } else if (isMember) {
+      $('#already-member').removeClass('hidden');
+      $('#action-enter').removeClass('hidden');
+      $('#enter-room-btn').on('click', function () {
+        window.location.href = `/room/${inviteCode}/`;
+      });
+    } else {
+      $('#joining-as').text(currentUser.name);
+      $('#action-join').removeClass('hidden');
+    }
+
+    showState('preview');
+  }
+
+  // ── 3. Join confirm ────────────────────────────
+  $('#join-confirm-btn').on('click', function () {
+    setLoading('#join-confirm-btn', true, 'Joining...');
+
+    $.ajax({
+      url: '/api/rooms/join/',
+      method: 'POST',
+      contentType: 'application/json',
+      data: JSON.stringify({ invite_code: inviteCode }),
+      xhrFields: { withCredentials: true },
+      success: function (res) {
+        window.location.href = `/room/${res.invite_code}/`;
+      },
+      error: function (xhr) {
+        setLoading('#join-confirm-btn', false, 'Join Room →');
+        const msg = xhr.responseJSON?.error || 'Failed to join room.';
+        // Show inline error
+        $('<p class="text-xs text-red-400 mt-3 text-center">')
+          .text(msg)
+          .appendTo('#action-join');
+      }
+    });
+  });
+
+  // ── Helpers ────────────────────────────────────
+  function showState(state) {
+    $('#state-loading, #state-preview, #state-invalid').addClass('hidden');
+    $(`#state-${state}`).removeClass('hidden');
+  }
+
+  function setLoading(btn, loading, label) {
+    if (loading) {
+      $(btn).prop('disabled', true)
+            .html(`<span class="spinner"></span>&nbsp;${label}`)
+            .addClass('opacity-60 cursor-not-allowed');
+    } else {
+      $(btn).prop('disabled', false)
+            .html(label)
+            .removeClass('opacity-60 cursor-not-allowed');
+    }
+  }
+
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>StackRoom — Where Your Stack Meets Your Team</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { accent: '#6366f1' },
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          borderRadius: {
+            none:'0px', sm:'0px', DEFAULT:'0px', md:'0px',
+            lg:'0px', xl:'0px', '2xl':'0px', '3xl':'0px', full:'0px'
+          }
+        }
+      }
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { background: #060608; color: #e5e5e5; overflow-x: hidden; }
+    * { border-radius: 0 !important; }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: #060608; }
+    ::-webkit-scrollbar-thumb { background: #6366f1; }
+
+    /* ── Noise overlay ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 1000; opacity: 0.4;
+    }
+
+    /* ── Hero grid ── */
+    .hero-grid {
+      background-image:
+        linear-gradient(rgba(99,102,241,0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(99,102,241,0.05) 1px, transparent 1px);
+      background-size: 44px 44px;
+    }
+
+    /* ── Gradient orbs ── */
+    .orb {
+      position: absolute;
+      border-radius: 0 !important;
+      filter: blur(120px);
+      pointer-events: none;
+      will-change: transform;
+    }
+    .orb-1 {
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(99,102,241,0.18) 0%, transparent 70%);
+      top: -200px; left: -100px;
+      animation: drift1 12s ease-in-out infinite;
+    }
+    .orb-2 {
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(139,92,246,0.12) 0%, transparent 70%);
+      top: 100px; right: -150px;
+      animation: drift2 15s ease-in-out infinite;
+    }
+    .orb-3 {
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, rgba(99,102,241,0.08) 0%, transparent 70%);
+      bottom: -100px; left: 30%;
+      animation: drift1 18s ease-in-out infinite reverse;
+    }
+
+    @keyframes drift1 {
+      0%, 100% { transform: translate(0, 0); }
+      33% { transform: translate(40px, -30px); }
+      66% { transform: translate(-20px, 50px); }
+    }
+    @keyframes drift2 {
+      0%, 100% { transform: translate(0, 0); }
+      33% { transform: translate(-50px, 30px); }
+      66% { transform: translate(30px, -40px); }
+    }
+
+    /* ── Gradient text ── */
+    .gradient-text {
+      background: linear-gradient(135deg, #ffffff 0%, #a5b4fc 50%, #6366f1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* ── Glow effects ── */
+    .glow-sm { box-shadow: 0 0 30px rgba(99,102,241,0.15); }
+    .glow-md { box-shadow: 0 0 60px rgba(99,102,241,0.2), 0 0 120px rgba(99,102,241,0.08); }
+    .glow-btn { box-shadow: 0 0 20px rgba(99,102,241,0.4), 0 4px 20px rgba(99,102,241,0.3); }
+    .glow-btn:hover { box-shadow: 0 0 40px rgba(99,102,241,0.6), 0 4px 30px rgba(99,102,241,0.4); }
+
+    /* ── Scanline on mock window ── */
+    .scanline::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(99,102,241,0.6), transparent);
+      animation: scan 3s linear infinite;
+    }
+    @keyframes scan {
+      0% { top: 0; opacity: 1; }
+      90% { opacity: 0.6; }
+      100% { top: 100%; opacity: 0; }
+    }
+
+    /* ── Typing cursor ── */
+    .typing-cursor::after {
+      content: '|';
+      color: #6366f1;
+      animation: blink 1s step-end infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+    /* ── Feature cards ── */
+    .feature-card {
+      transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+      position: relative; overflow: hidden;
+    }
+    .feature-card::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(99,102,241,0.06) 0%, transparent 60%);
+      opacity: 0; transition: opacity 0.4s;
+    }
+    .feature-card:hover::before { opacity: 1; }
+    .feature-card::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(99,102,241,0.5), transparent);
+      transform: scaleX(0);
+      transition: transform 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .feature-card:hover::after { transform: scaleX(1); }
+    .feature-card:hover {
+      border-color: rgba(99,102,241,0.3) !important;
+      transform: translateY(-4px);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4), 0 0 0 1px rgba(99,102,241,0.1);
+    }
+
+    /* ── Step cards ── */
+    .step-card {
+      transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .step-card:hover { transform: translateY(-6px); }
+    .step-num {
+      transition: all 0.3s;
+    }
+    .step-card:hover .step-num {
+      background: rgba(99,102,241,0.2);
+      box-shadow: 0 0 20px rgba(99,102,241,0.4);
+    }
+
+    /* ── Nav ── */
+    .nav-link {
+      position: relative;
+    }
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      bottom: -2px; left: 0; right: 0;
+      height: 1px;
+      background: #6366f1;
+      transform: scaleX(0);
+      transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .nav-link:hover::after { transform: scaleX(1); }
+
+    /* ── Scroll reveal ── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: all 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .reveal-delay-1 { transition-delay: 0.1s; }
+    .reveal-delay-2 { transition-delay: 0.2s; }
+    .reveal-delay-3 { transition-delay: 0.3s; }
+    .reveal-delay-4 { transition-delay: 0.4s; }
+    .reveal-delay-5 { transition-delay: 0.5s; }
+    .reveal-delay-6 { transition-delay: 0.6s; }
+
+    /* ── Badge pulse ring ── */
+    .pulse-ring {
+      position: relative;
+    }
+    .pulse-ring::before {
+      content: '';
+      position: absolute;
+      inset: -3px;
+      background: rgba(99,102,241,0.3);
+      animation: pulse-ring 2s ease-out infinite;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(1); opacity: 0.6; }
+      100% { transform: scale(2.5); opacity: 0; }
+    }
+
+    /* ── Floating particles ── */
+    .particle {
+      position: absolute;
+      width: 2px; height: 2px;
+      background: rgba(99,102,241,0.6);
+      animation: float-up linear infinite;
+      pointer-events: none;
+    }
+    @keyframes float-up {
+      0% { transform: translateY(0) translateX(0); opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 0.5; }
+      100% { transform: translateY(-100vh) translateX(var(--drift)); opacity: 0; }
+    }
+
+    /* ── Mock window message animation ── */
+    .chat-msg {
+      animation: slideInLeft 0.5s cubic-bezier(0.23, 1, 0.32, 1) both;
+    }
+    .chat-msg:nth-child(1) { animation-delay: 0.2s; }
+    .chat-msg:nth-child(2) { animation-delay: 0.5s; }
+    .chat-msg:nth-child(3) { animation-delay: 0.8s; }
+    .chat-msg:nth-child(4) { animation-delay: 1.1s; }
+    @keyframes slideInLeft {
+      from { opacity: 0; transform: translateX(-12px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* ── Gradient border CTA ── */
+    .cta-banner {
+      position: relative;
+    }
+    .cta-banner::before {
+      content: '';
+      position: absolute; inset: -1px;
+      background: linear-gradient(135deg, rgba(99,102,241,0.6), rgba(139,92,246,0.3), rgba(99,102,241,0.6));
+      z-index: -1;
+      animation: border-rotate 4s linear infinite;
+      background-size: 200% 200%;
+    }
+    @keyframes border-rotate {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* ── Parallax hero ── */
+    .parallax-layer { will-change: transform; }
+
+    /* ── Stack pill hover ── */
+    .stack-pill {
+      transition: all 0.25s;
+      cursor: default;
+    }
+    .stack-pill:hover {
+      border-color: rgba(99,102,241,0.5) !important;
+      color: #a5b4fc;
+      background: rgba(99,102,241,0.08);
+      transform: translateY(-2px);
+    }
+
+    /* ── Progress bar at top ── */
+    #progress {
+      position: fixed; top: 0; left: 0;
+      height: 2px; width: 0%;
+      background: linear-gradient(90deg, #6366f1, #a5b4fc);
+      z-index: 9999;
+      transition: width 0.1s linear;
+    }
+
+    /* ── Nav active state ── */
+    nav.scrolled {
+      border-bottom-color: rgba(99,102,241,0.15) !important;
+      background: rgba(6,6,8,0.95) !important;
+    }
+
+    /* ── Cursor follower ── */
+    #cursor-glow {
+      position: fixed;
+      width: 300px; height: 300px;
+      border-radius: 0 !important;
+      background: radial-gradient(circle, rgba(99,102,241,0.06) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 999;
+      transform: translate(-50%, -50%);
+      transition: left 0.15s ease-out, top 0.15s ease-out;
+    }
+
+    /* ── Live indicator ── */
+    .live-dot {
+      animation: live-pulse 1.5s ease-in-out infinite;
+    }
+    @keyframes live-pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+  </style>
+</head>
+<body class="font-sans antialiased">
+
+  <!-- Progress bar -->
+  <div id="progress"></div>
+
+  <!-- Cursor glow -->
+  <div id="cursor-glow"></div>
+
+  <!-- NAV -->
+  <nav id="navbar" class="fixed top-0 left-0 right-0 z-50 border-b border-white/5 backdrop-blur-xl bg-[#060608]/70 transition-all duration-500">
+    <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-7 h-7 bg-accent flex items-center justify-center glow-sm transition-all duration-300 hover:scale-110">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <rect x="1" y="1" width="6" height="6" fill="white" opacity="0.9"/>
+            <rect x="9" y="1" width="6" height="6" fill="white" opacity="0.5"/>
+            <rect x="1" y="9" width="6" height="6" fill="white" opacity="0.5"/>
+            <rect x="9" y="9" width="6" height="6" fill="white" opacity="0.9"/>
+          </svg>
+        </div>
+        <span class="font-semibold text-white tracking-tight">stack-room<span class="text-accent">.dev</span></span>
+      </div>
+
+      <div class="hidden md:flex items-center gap-8 text-sm text-gray-400">
+        <a href="#features" class="nav-link hover:text-white transition-colors">Features</a>
+        <a href="#how-it-works" class="nav-link hover:text-white transition-colors">How it works</a>
+        <a href="#stack" class="nav-link hover:text-white transition-colors">Stack</a>
+      </div>
+
+      <a href="/lobby/"
+         class="relative text-sm px-4 py-2 bg-accent hover:bg-indigo-500 text-white font-medium transition-all duration-300 glow-btn overflow-hidden group">
+        <span class="relative z-10">Get Started</span>
+        <div class="absolute inset-0 bg-white/10 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-500 skew-x-12"></div>
+      </a>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero-grid relative min-h-screen flex flex-col items-center justify-center text-center px-6 pt-20 overflow-hidden">
+    <!-- Orbs -->
+    <div class="orb orb-1 parallax-layer" data-speed="0.3"></div>
+    <div class="orb orb-2 parallax-layer" data-speed="0.2"></div>
+    <div class="orb orb-3 parallax-layer" data-speed="0.15"></div>
+
+    <!-- Particles container -->
+    <div id="particles" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+    <div class="max-w-3xl mx-auto relative z-10">
+
+      <!-- Badge -->
+      <div class="inline-flex items-center gap-2.5 px-4 py-1.5 border border-white/10 bg-white/5 text-xs text-gray-400 mb-8 backdrop-blur-sm
+                  opacity-0 animate-[fadeInDown_0.8s_0.2s_cubic-bezier(0.23,1,0.32,1)_forwards]">
+        <span class="pulse-ring w-1.5 h-1.5 bg-green-400 live-dot inline-block"></span>
+        AI-Powered Collaborative Dev Rooms
+        <span class="px-1.5 py-0.5 bg-accent/20 text-accent text-[10px] font-medium">LIVE</span>
+      </div>
+
+      <!-- Headline -->
+      <h1 class="text-5xl md:text-7xl font-bold leading-[1.05] tracking-tight mb-6
+                 opacity-0 animate-[fadeInUp_0.9s_0.4s_cubic-bezier(0.23,1,0.32,1)_forwards]">
+        <span class="gradient-text">Where your stack</span><br/>
+        <span class="text-white">meets your team</span>
+      </h1>
+
+      <!-- Subtitle -->
+      <p class="text-lg text-gray-400 max-w-xl mx-auto mb-10 leading-relaxed
+                opacity-0 animate-[fadeInUp_0.9s_0.6s_cubic-bezier(0.23,1,0.32,1)_forwards]">
+        Real-time collaborative coding rooms with instant AI support.
+        Debug together, ship faster, <span class="text-gray-300">never lose context.</span>
+      </p>
+
+      <!-- CTAs -->
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3
+                  opacity-0 animate-[fadeInUp_0.9s_0.8s_cubic-bezier(0.23,1,0.32,1)_forwards]">
+        <a href="/lobby/"
+           class="relative px-7 py-3.5 bg-accent hover:bg-indigo-500 text-white font-medium text-sm
+                  transition-all duration-300 w-full sm:w-auto glow-btn overflow-hidden group">
+          <span class="relative z-10 flex items-center gap-2 justify-center">
+            Get Started — it's free
+            <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+            </svg>
+          </span>
+          <div class="absolute inset-0 bg-white/10 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-500 skew-x-12"></div>
+        </a>
+        <a href="#features"
+           class="px-7 py-3.5 border border-white/10 hover:border-accent/40 text-gray-300 hover:text-white
+                  font-medium text-sm transition-all duration-300 w-full sm:w-auto group hover:bg-accent/5">
+          <span class="flex items-center gap-2 justify-center">
+            See features
+            <span class="group-hover:translate-x-1 transition-transform inline-block">→</span>
+          </span>
+        </a>
+      </div>
+
+      <p class="mt-6 text-xs text-gray-700
+                opacity-0 animate-[fadeIn_1s_1s_forwards]">
+        No credit card required · Sign in with Google · Free to use
+      </p>
+    </div>
+
+    <!-- Mock window -->
+    <div class="mt-16 w-full max-w-4xl mx-auto border border-white/8 bg-[#0d0d10] overflow-hidden glow-md relative z-10
+                opacity-0 animate-[fadeInUp_1s_1s_cubic-bezier(0.23,1,0.32,1)_forwards]
+                transition-transform duration-700 hover:-translate-y-1 hover:shadow-[0_30px_80px_rgba(99,102,241,0.15)]">
+      <!-- Window bar -->
+      <div class="flex items-center gap-2 px-4 py-3 border-b border-white/5 bg-[#0a0a0d]">
+        <div class="w-3 h-3 bg-red-500/70 hover:bg-red-500 transition-colors cursor-pointer"></div>
+        <div class="w-3 h-3 bg-yellow-500/70 hover:bg-yellow-500 transition-colors cursor-pointer"></div>
+        <div class="w-3 h-3 bg-green-500/70 hover:bg-green-500 transition-colors cursor-pointer"></div>
+        <div class="flex-1 mx-4">
+          <div class="bg-white/5 border border-white/5 px-3 py-1 text-xs text-gray-600 flex items-center gap-2 max-w-xs mx-auto">
+            <span class="w-1.5 h-1.5 bg-green-400 live-dot"></span>
+            stack-room.dev/room/backend-team
+          </div>
+        </div>
+        <span class="text-[10px] text-gray-700 px-2 py-0.5 border border-white/5">3 online</span>
+      </div>
+
+      <!-- Scanline overlay -->
+      <div class="scanline relative">
+        <div class="grid grid-cols-2 divide-x divide-white/5">
+          <!-- Left: group chat -->
+          <div class="p-5 space-y-3 text-left">
+            <div class="flex items-center justify-between mb-4">
+              <p class="text-[10px] text-gray-600 font-medium uppercase tracking-wider"># backend-team</p>
+              <div class="flex gap-1">
+                <div class="w-5 h-5 bg-indigo-500/30 border border-indigo-500/20 flex items-center justify-center">
+                  <span class="text-[8px] text-indigo-400">M</span>
+                </div>
+                <div class="w-5 h-5 bg-purple-500/30 border border-purple-500/20 flex items-center justify-center">
+                  <span class="text-[8px] text-purple-400">V</span>
+                </div>
+                <div class="w-5 h-5 bg-green-500/30 border border-green-500/20 flex items-center justify-center">
+                  <span class="text-[8px] text-green-400">O</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex gap-2 items-start chat-msg">
+              <div class="w-6 h-6 bg-indigo-500/30 border border-indigo-500/20 flex-shrink-0 mt-0.5 flex items-center justify-center">
+                <span class="text-[8px] text-indigo-300">M</span>
+              </div>
+              <div>
+                <p class="text-[10px] text-gray-600 mb-1">Mahi <span class="text-gray-700">· just now</span></p>
+                <div class="bg-white/4 border border-white/5 px-3 py-2 text-xs text-gray-300">
+                  Getting a null pointer on line 42 again 😭
+                </div>
+              </div>
+            </div>
+
+            <div class="flex gap-2 items-start chat-msg">
+              <div class="w-6 h-6 bg-purple-500/30 border border-purple-500/20 flex-shrink-0 mt-0.5 flex items-center justify-center">
+                <span class="text-[8px] text-purple-300">V</span>
+              </div>
+              <div class="flex-1">
+                <p class="text-[10px] text-gray-600 mb-1">Vedant</p>
+                <div class="bg-[#0f1117] border border-white/8 px-3 py-2 text-xs font-mono text-gray-300 leading-5">
+                  <span class="text-gray-700 text-[10px] block mb-1.5 flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 bg-yellow-400/60"></span> javascript
+                  </span>
+                  <span class="text-blue-400">const</span> data = res<span class="text-accent">?.</span>data <span class="text-accent">??</span> <span class="text-green-400">[]</span>;
+                </div>
+              </div>
+            </div>
+
+            <div class="flex gap-2 items-start chat-msg">
+              <div class="w-6 h-6 bg-green-500/30 border border-green-500/20 flex-shrink-0 mt-0.5 flex items-center justify-center">
+                <span class="text-[8px] text-green-300">O</span>
+              </div>
+              <div>
+                <p class="text-[10px] text-gray-600 mb-1">Om</p>
+                <div class="bg-white/4 border border-white/5 px-3 py-2 text-xs text-gray-300">
+                  <span class="text-accent font-medium">@ai</span> why does optional chaining fix this?
+                </div>
+              </div>
+            </div>
+
+            <div class="flex gap-2 items-start chat-msg">
+              <div class="w-6 h-6 bg-accent/15 border border-accent/30 flex-shrink-0 mt-0.5 flex items-center justify-center">
+                <span class="text-[8px] text-accent font-bold">AI</span>
+              </div>
+              <div>
+                <p class="text-[10px] text-accent mb-1 flex items-center gap-1.5">
+                  Stack AI
+                  <span class="px-1 py-0.5 bg-accent/15 text-[8px] text-accent/80">GPT</span>
+                </p>
+                <div class="bg-accent/5 border border-accent/15 px-3 py-2 text-xs text-gray-300 leading-relaxed">
+                  Optional chaining short-circuits if <code class="text-accent bg-accent/10 px-1">res</code> is null, preventing the TypeError entirely...
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: AI panel -->
+          <div class="p-5 text-left flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+              <p class="text-[10px] text-gray-600 font-medium uppercase tracking-wider">Private AI</p>
+              <div class="flex items-center gap-1.5 text-[10px] text-green-400">
+                <span class="w-1 h-1 bg-green-400 live-dot"></span>
+                Ready
+              </div>
+            </div>
+            <div class="space-y-3 flex-1">
+              <div class="bg-white/4 border border-white/5 px-3 py-2 text-xs text-gray-400">
+                Generate a debounce hook in React with TypeScript
+              </div>
+              <div class="bg-[#0a0a0d] border border-white/8 px-3 py-3 text-xs font-mono text-gray-300 leading-5 flex-1">
+                <div class="flex items-center gap-1.5 mb-2">
+                  <span class="w-1.5 h-1.5 bg-blue-400/60"></span>
+                  <span class="text-gray-700 text-[10px]">typescript</span>
+                </div>
+                <span class="text-accent">function</span> <span class="text-blue-300">useDebounce</span><span class="text-gray-300">&lt;</span><span class="text-orange-300">T</span><span class="text-gray-300">&gt;(</span><br/>
+                &nbsp;&nbsp;<span class="text-orange-300">value</span>: <span class="text-orange-300">T</span>,<br/>
+                &nbsp;&nbsp;<span class="text-orange-300">delay</span>: <span class="text-accent">number</span><br/>
+                <span class="text-gray-300">): <span class="text-orange-300">T</span> {`{`}</span><br/>
+                &nbsp;&nbsp;<span class="text-gray-600">// state + effect...</span><br/>
+                <span class="text-gray-300">{`}`}</span>
+              </div>
+            </div>
+            <div class="mt-3 flex items-center gap-2 border-t border-white/5 pt-3">
+              <div class="flex-1 bg-white/4 border border-white/5 px-2 py-1.5 text-[10px] text-gray-600 typing-cursor">
+                Ask anything
+              </div>
+              <div class="w-6 h-6 bg-accent/20 border border-accent/30 flex items-center justify-center cursor-pointer hover:bg-accent/30 transition-colors">
+                <svg class="w-3 h-3 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scroll indicator -->
+    <div class="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-gray-700
+                opacity-0 animate-[fadeIn_1s_1.5s_forwards]">
+      <span class="text-[10px] uppercase tracking-widest">scroll</span>
+      <div class="w-px h-8 bg-gradient-to-b from-gray-700 to-transparent animate-[pulse_2s_ease-in-out_infinite]"></div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section id="features" class="py-32 px-6">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center mb-20 reveal">
+        <p class="text-xs text-accent font-medium uppercase tracking-[0.3em] mb-4">Features</p>
+        <h2 class="text-4xl md:text-5xl font-bold text-white mb-4">Everything your team needs</h2>
+        <p class="text-gray-500 max-w-md mx-auto">Built for developers who want to move fast without losing context.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px bg-white/5">
+
+        <div class="feature-card bg-[#060608] border-0 p-8 transition-all duration-300 cursor-default reveal reveal-delay-1">
+          <div class="w-12 h-12 bg-accent/10 border border-accent/20 flex items-center justify-center mb-5
+                      group-hover:bg-accent/20 transition-colors">
+            <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0"/>
+            </svg>
+          </div>
+          <h3 class="font-semibold text-white mb-3 text-lg">Collaborative Rooms</h3>
+          <p class="text-sm text-gray-500 leading-relaxed">Create rooms for your team, invite via link, assign roles. Everyone in context, always.</p>
+        </div>
+
+        <div class="feature-card bg-[#060608] border-0 p-8 transition-all duration-300 cursor-default reveal reveal-delay-2">
+          <div class="w-12 h-12 bg-accent/10 border border-accent/20 flex items-center justify-center mb-5">
+            <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+            </svg>
+          </div>
+          <h3 class="font-semibold text-white mb-3 text-lg">Instant AI Support</h3>
+          <p class="text-sm text-gray-500 leading-relaxed">Mention <code class="text-accent bg-accent/10 px-1 text-xs">@ai</code> in any message. Stack AI reads your conversation context and responds instantly.</p>
+        </div>
+
+        <div class="feature-card bg-[#060608] border-0 p-8 transition-all duration-300 cursor-default reveal reveal-delay-3">
+          <div class="w-12 h-12 bg-accent/10 border border-accent/20 flex items-center justify-center mb-5">
+            <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+            </svg>
+          </div>
+          <h3 class="font-semibold text-white mb-3 text-lg">Code Snippets & AI Verdict</h3>
+          <p class="text-sm text-gray-500 leading-relaxed">Auto language detection, syntax highlighting, and on-demand AI review for every snippet shared.</p>
+        </div>
+
+        <div class="feature-card bg-[#060608] border-0 p-8 transition-all duration-300 cursor-default reveal reveal-delay-4">
+          <div class="w-12 h-12 bg-accent/10 border border-accent/20 flex items-center justify-center mb-5">
+            <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+            </svg>
+          </div>
+          <h3 class="font-semibold text-white mb-3 text-lg">Collab File Editor</h3>
+          <p class="text-sm text-gray-500 leading-relaxed">Upload code files and edit them together in real-time. Full Monaco editor, right in the browser.</p>
+        </div>
+
+        <div class="feature-card bg-[#060608] border-0 p-8 transition-all duration-300 cursor-default reveal reveal-delay-5">
+          <div class="w-12 h-12 bg-accent/10 border border-accent/20 flex items-center justify-center mb-5">
+            <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+            </svg>
+          </div>
+          <h3 class="font-semibold text-white mb-3 text-lg">Private AI Chat</h3>
+          <p class="text-sm text-gray-500 leading-relaxed">Every user gets a private AI panel for personal code generation and refactoring — invisible to others.</p>
+        </div>
+
+        <div class="feature-card bg-[#060608] border-0 p-8 transition-all duration-300 cursor-default reveal reveal-delay-6">
+          <div class="w-12 h-12 bg-accent/10 border border-accent/20 flex items-center justify-center mb-5">
+            <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/>
+            </svg>
+          </div>
+          <h3 class="font-semibold text-white mb-3 text-lg">Attachments & GitHub</h3>
+          <p class="text-sm text-gray-500 leading-relaxed">Share images, PDFs, ZIPs, and videos. Link your GitHub repo to keep the whole team anchored.</p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="how-it-works" class="py-32 px-6 relative overflow-hidden">
+    <!-- Divider line -->
+    <div class="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-accent/30 to-transparent"></div>
+
+    <div class="max-w-4xl mx-auto">
+      <div class="text-center mb-20 reveal">
+        <p class="text-xs text-accent font-medium uppercase tracking-[0.3em] mb-4">How it works</p>
+        <h2 class="text-4xl md:text-5xl font-bold text-white">Up and running in seconds</h2>
+      </div>
+
+      <!-- Connector line -->
+      <div class="hidden md:block absolute left-1/2 -translate-x-1/2 w-px h-16 bg-gradient-to-b from-transparent via-accent/20 to-transparent"></div>
+
+      <div class="grid md:grid-cols-3 gap-8 relative">
+        <!-- Connecting line -->
+        <div class="hidden md:block absolute top-10 left-[16.66%] right-[16.66%] h-px bg-gradient-to-r from-transparent via-accent/20 to-transparent"></div>
+
+        <div class="step-card text-center reveal reveal-delay-1">
+          <div class="step-num w-14 h-14 border border-white/10 bg-white/3 flex items-center justify-center mx-auto mb-5 text-xl font-bold text-accent transition-all duration-300 relative">
+            1
+          </div>
+          <h3 class="font-semibold text-white mb-3">Sign in with Google</h3>
+          <p class="text-sm text-gray-500 leading-relaxed">One click, no forms, no passwords. You're in.</p>
+        </div>
+
+        <div class="step-card text-center reveal reveal-delay-2">
+          <div class="step-num w-14 h-14 border border-white/10 bg-white/3 flex items-center justify-center mx-auto mb-5 text-xl font-bold text-accent transition-all duration-300">
+            2
+          </div>
+          <h3 class="font-semibold text-white mb-3">Create or join a room</h3>
+          <p class="text-sm text-gray-500 leading-relaxed">Start a new room or paste an invite code to jump in.</p>
+        </div>
+
+        <div class="step-card text-center reveal reveal-delay-3">
+          <div class="step-num w-14 h-14 border border-white/10 bg-white/3 flex items-center justify-center mx-auto mb-5 text-xl font-bold text-accent transition-all duration-300">
+            3
+          </div>
+          <h3 class="font-semibold text-white mb-3">Code, chat, ship</h3>
+          <p class="text-sm text-gray-500 leading-relaxed">Collaborate in real-time with AI always a <code class="text-accent">@ai</code> away.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TECH STACK -->
+  <section id="stack" class="py-20 px-6 relative">
+    <div class="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white/5 to-transparent"></div>
+    <div class="max-w-3xl mx-auto text-center reveal">
+      <p class="text-xs text-gray-600 uppercase tracking-[0.3em] mb-8">Powered by</p>
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        <span class="stack-pill px-3 py-1.5 bg-white/4 border border-white/8 text-xs text-gray-400">Node.js</span>
+        <span class="stack-pill px-3 py-1.5 bg-white/4 border border-white/8 text-xs text-gray-400">Socket.io</span>
+        <span class="stack-pill px-3 py-1.5 bg-white/4 border border-white/8 text-xs text-gray-400">PHP</span>
+        <span class="stack-pill px-3 py-1.5 bg-white/4 border border-white/8 text-xs text-gray-400">MySQL</span>
+        <span class="stack-pill px-3 py-1.5 bg-white/4 border border-white/8 text-xs text-gray-400">Gemini AI</span>
+        <span class="stack-pill px-3 py-1.5 bg-white/4 border border-white/8 text-xs text-gray-400">Monaco Editor</span>
+        <span class="stack-pill px-3 py-1.5 bg-white/4 border border-white/8 text-xs text-gray-400">Google OAuth</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA BANNER -->
+  <section class="py-32 px-6">
+    <div class="max-w-2xl mx-auto text-center reveal">
+      <div class="cta-banner relative p-16 bg-[#0a0a0d] glow-md
+                  before:absolute before:inset-0 before:bg-gradient-to-br before:from-accent/5 before:to-transparent">
+        <!-- Corner accents -->
+        <div class="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-accent/50"></div>
+        <div class="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-accent/50"></div>
+        <div class="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-accent/50"></div>
+        <div class="absolute bottom-0 right-0 w-8 h-8 border-b-2 border-r-2 border-accent/50"></div>
+
+        <div class="relative z-10">
+          <p class="text-xs text-accent uppercase tracking-[0.3em] mb-4">Ready?</p>
+          <h2 class="text-4xl md:text-5xl font-bold text-white mb-4">Build together.</h2>
+          <p class="text-gray-400 mb-10">Create your first room in under 30 seconds.</p>
+          <a href="/lobby/"
+             class="inline-flex items-center gap-3 px-9 py-4 bg-accent hover:bg-indigo-500 text-white font-medium
+                    transition-all duration-300 glow-btn text-sm group overflow-hidden relative">
+            <span class="relative z-10">Get Started — it's free</span>
+            <svg class="w-4 h-4 relative z-10 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+            </svg>
+            <div class="absolute inset-0 bg-white/10 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-500 skew-x-12"></div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-white/5 py-10 px-6">
+    <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-2">
+        <div class="w-5 h-5 bg-accent flex items-center justify-center">
+          <svg width="10" height="10" viewBox="0 0 16 16" fill="none">
+            <rect x="1" y="1" width="6" height="6" fill="white"/>
+            <rect x="9" y="9" width="6" height="6" fill="white"/>
+          </svg>
+        </div>
+        <span class="text-sm text-gray-500">stack-room<span class="text-accent">.dev</span></span>
+      </div>
+      <p class="text-xs text-gray-700">Built for developers, by developers. © 2026 StackRoom.</p>
+      <div class="flex gap-6 text-xs text-gray-600">
+        <a href="#" class="hover:text-gray-400 transition-colors hover:text-accent">Privacy</a>
+        <a href="#" class="hover:text-gray-400 transition-colors hover:text-accent">Terms</a>
+        <a href="#" class="hover:text-gray-400 transition-colors hover:text-accent">GitHub</a>
+      </div>
+    </div>
+  </footer>
+
+  <style>
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+  </style>
+
+  <script>
+    // ── Cursor glow ──
+    const cursorGlow = document.getElementById('cursor-glow');
+    document.addEventListener('mousemove', e => {
+      cursorGlow.style.left = e.clientX + 'px';
+      cursorGlow.style.top = e.clientY + 'px';
+    });
+
+    // ── Scroll progress bar ──
+    const progress = document.getElementById('progress');
+    window.addEventListener('scroll', () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.body.scrollHeight - window.innerHeight;
+      progress.style.width = (scrollTop / docHeight * 100) + '%';
+    });
+
+    // ── Nav scroll state ──
+    const navbar = document.getElementById('navbar');
+    window.addEventListener('scroll', () => {
+      navbar.classList.toggle('scrolled', window.scrollY > 60);
+    });
+
+    // ── Scroll reveal ──
+    const revealEls = document.querySelectorAll('.reveal');
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.12 });
+    revealEls.forEach(el => observer.observe(el));
+
+    // ── Parallax orbs ──
+    const parallaxLayers = document.querySelectorAll('.parallax-layer');
+    window.addEventListener('scroll', () => {
+      const sy = window.scrollY;
+      parallaxLayers.forEach(el => {
+        const speed = parseFloat(el.dataset.speed || 0.2);
+        el.style.transform = `translateY(${sy * speed}px)`;
+      });
+    });
+
+    // ── Floating particles ──
+    const container = document.getElementById('particles');
+    function spawnParticle() {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      const x = Math.random() * 100;
+      const duration = 8 + Math.random() * 12;
+      const drift = (Math.random() - 0.5) * 100;
+      p.style.cssText = `
+        left: ${x}%;
+        bottom: -4px;
+        --drift: ${drift}px;
+        animation-duration: ${duration}s;
+        animation-delay: ${Math.random() * 5}s;
+        opacity: 0;
+        width: ${Math.random() > 0.7 ? 3 : 2}px;
+        height: ${Math.random() > 0.7 ? 3 : 2}px;
+        background: rgba(${Math.random() > 0.5 ? '99,102,241' : '139,92,246'}, ${0.3 + Math.random() * 0.5});
+      `;
+      container.appendChild(p);
+      setTimeout(() => p.remove(), (duration + 5) * 1000);
+    }
+    for (let i = 0; i < 20; i++) spawnParticle();
+    setInterval(spawnParticle, 800);
+
+    // ── Mouse parallax on hero ──
+    document.addEventListener('mousemove', e => {
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight / 2;
+      const dx = (e.clientX - cx) / cx;
+      const dy = (e.clientY - cy) / cy;
+      document.querySelector('.orb-1').style.transform =
+        `translate(${dx * 20}px, ${dy * 15}px)`;
+      document.querySelector('.orb-2').style.transform =
+        `translate(${dx * -15}px, ${dy * 10}px)`;
+    });
+  </script>
+
+</body>
+</html>

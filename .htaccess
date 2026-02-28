@@ -1,0 +1,130 @@
+Options -Indexes
+RewriteEngine On
+
+# ── Block sensitive files ──────────────────────
+<Files ".env">
+    Order allow,deny
+    Deny from all
+</Files>
+<Files "*.env*">
+    Order allow,deny
+    Deny from all
+</Files>
+<Files "firebase-credentials.json">
+    Order allow,deny
+    Deny from all
+</Files>
+
+# ── Serve real files and directories as-is ─────
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# ══════════════════════════════════════════════
+# API ROUTES — dynamic segments
+# ══════════════════════════════════════════════
+
+# /api/rooms/info/{code}/
+RewriteRule ^api/rooms/info/([a-zA-Z0-9]+)/?$ /api/rooms/info/index.php [L,QSA]
+
+# /api/rooms/preview/{code}/
+RewriteRule ^api/rooms/preview/([a-zA-Z0-9]+)/?$ /api/rooms/preview/index.php [L,QSA]
+
+# /api/rooms/mine/
+RewriteRule ^api/rooms/mine/?$ /api/rooms/mine/index.php [L,QSA]
+
+# /api/rooms/join/
+RewriteRule ^api/rooms/join/?$ /api/rooms/join/index.php [L,QSA]
+
+# /api/rooms/members/
+RewriteRule ^api/rooms/members/?$ /api/rooms/members/index.php [L,QSA]
+
+# /api/rooms/seen/
+RewriteRule ^api/rooms/seen/?$ /api/rooms/seen/index.php [L,QSA]
+
+# /api/rooms/role/
+RewriteRule ^api/rooms/role/?$ /api/rooms/role/index.php [L,QSA]
+
+# /api/rooms/create/
+RewriteRule ^api/rooms/create/?$ /api/rooms/create/index.php [L,QSA]
+
+# /api/messages/send/
+RewriteRule ^api/messages/send/?$ /api/messages/send/index.php [L,QSA]
+
+# /api/messages/edit/
+RewriteRule ^api/messages/edit/?$ /api/messages/edit/index.php [L,QSA]
+
+# /api/messages/delete/
+RewriteRule ^api/messages/delete/?$ /api/messages/delete/index.php [L,QSA]
+
+# /api/messages/ (load messages)
+RewriteRule ^api/messages/?$ /api/messages/index.php [L,QSA]
+
+# /api/ai/verdict/reply/
+RewriteRule ^api/ai/verdict/reply/?$ /api/ai/verdict/reply/index.php [L,QSA]
+
+# /api/ai/verdict/thread/
+RewriteRule ^api/ai/verdict/thread/?$ /api/ai/verdict/thread/index.php [L,QSA]
+
+# /api/ai/verdict/
+RewriteRule ^api/ai/verdict/?$ /api/ai/verdict/index.php [L,QSA]
+
+# /api/ai/private/clear/
+RewriteRule ^api/ai/private/clear/?$ /api/ai/private/clear/index.php [L,QSA]
+
+# /api/ai/private/
+RewriteRule ^api/ai/private/?$ /api/ai/private/index.php [L,QSA]
+
+# /api/ai/group/
+RewriteRule ^api/ai/group/?$ /api/ai/group/index.php [L,QSA]
+
+# /api/files/upload/
+RewriteRule ^api/files/upload/?$ /api/files/upload/index.php [L,QSA]
+
+# /api/files/save/
+RewriteRule ^api/files/save/?$ /api/files/save/index.php [L,QSA]
+
+# /api/files/
+RewriteRule ^api/files/?$ /api/files/index.php [L,QSA]
+
+# /api/account/avatar/
+RewriteRule ^api/account/avatar/?$ /api/account/avatar/index.php [L,QSA]
+
+# /api/account/stats/
+RewriteRule ^api/account/stats/?$ /api/account/stats/index.php [L,QSA]
+
+# /api/account/update/
+RewriteRule ^api/account/update/?$ /api/account/update/index.php [L,QSA]
+
+# /api/account/delete/
+RewriteRule ^api/account/delete/?$ /api/account/delete/index.php [L,QSA]
+
+# /api/account/leave-all/
+RewriteRule ^api/account/leave-all/?$ /api/account/leave-all/index.php [L,QSA]
+
+# /api/auth/me/
+RewriteRule ^api/auth/me/?$ /api/auth/me/index.php [L,QSA]
+
+# /api/auth/logout/
+RewriteRule ^api/auth/logout/?$ /api/auth/logout/index.php [L,QSA]
+
+# ══════════════════════════════════════════════
+# PAGE ROUTES
+# ══════════════════════════════════════════════
+
+# /join/{code}/
+RewriteRule ^join/([a-zA-Z0-9]+)/?$ /join/index.html [L]
+
+# /room/{code}/
+RewriteRule ^room/([a-zA-Z0-9]+)/?$ /room/index.html [L]
+
+# /lobby/
+RewriteRule ^lobby/?$ /lobby/index.html [L]
+
+# /account/
+RewriteRule ^account/?$ /account/index.html [L]
+
+
+
+RewriteRule ^api/agora/token/?$ /api/agora/token/index.php [L,QSA]
+

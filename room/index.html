@@ -1,0 +1,1910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Loading… — StackRoom</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+  <!-- Monaco loader -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.0/min/vs/loader.min.js"></script>
+
+  <!-- Firebase -->
+  <script type="module">
+    import { initializeApp }                  from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
+    import { getAuth, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
+    import {
+      getFirestore, collection, addDoc, onSnapshot,
+      query, orderBy, limit, serverTimestamp,
+      doc, setDoc, deleteDoc, updateDoc, getDocs
+    } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+
+    const firebaseConfig = {
+      apiKey:            "AIzaSyBkJQvDudWPPQ0e8RV31VHEvAQwI7g9Yu0",
+      authDomain:        "stackroom-e8cb4.firebaseapp.com",
+      projectId:         "stackroom-e8cb4",
+      storageBucket:     "stackroom-e8cb4.firebasestorage.app",
+      messagingSenderId: "719550096512",
+      appId:             "1:719550096512:web:eda8b47412f6625d33b265"
+    };
+    const fbApp = initializeApp(firebaseConfig);
+    window.__fb = {
+      auth: getAuth(fbApp),
+      db:   getFirestore(fbApp),
+      fns:  {
+        collection, addDoc, onSnapshot, query, orderBy, limit,
+        serverTimestamp, doc, setDoc, deleteDoc, updateDoc,
+        getDocs, signInWithCustomToken
+      }
+    };
+    window.dispatchEvent(new Event('firebase-ready'));
+  </script>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { accent:'#6366f1', surface:'#111114', panel:'#0d0d10' },
+          fontFamily: { sans:['Inter','sans-serif'], mono:['JetBrains Mono','monospace'] },
+          borderRadius: {
+            none:'0px',sm:'2px',DEFAULT:'2px',md:'4px',lg:'4px',
+            xl:'6px','2xl':'8px','3xl':'12px',full:'9999px'
+          }
+        }
+      }
+    }
+  </script>
+
+  <script>
+    const mdRenderer = new marked.Renderer();
+    mdRenderer.code = function(code, lang) {
+      const src      = typeof code === 'object' ? code.text : (code || '');
+      const language = hljs.getLanguage(lang) ? lang : 'plaintext';
+      const hl       = hljs.highlight(src, { language, ignoreIllegals:true }).value;
+      return `<div class="code-wrap my-2">
+        <div class="code-header">
+          <span class="code-lang">${language}</span>
+          <button class="copy-code-btn">
+            <svg width="11" height="11" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+            </svg>Copy
+          </button>
+        </div>
+        <pre><code class="hljs language-${language}">${hl}</code></pre>
+      </div>`;
+    };
+    mdRenderer.codespan = function(code) {
+      const t = typeof code === 'object' ? code.text : (code||'');
+      return `<code class="inline-code">${t}</code>`;
+    };
+    marked.use({ renderer:mdRenderer, breaks:true, gfm:true });
+  </script>
+
+  <style>
+    *,*::before,*::after{box-sizing:border-box}
+    html,body{height:100%;overflow:hidden;background:#08080b;color:#e2e2e8;font-family:'Inter',sans-serif}
+    ::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:transparent}
+    ::-webkit-scrollbar-thumb{background:#1e1e28;border-radius:99px}
+    pre::-webkit-scrollbar{height:3px}pre::-webkit-scrollbar-thumb{background:#2a2a38}
+
+    /* Loader */
+    #page-loader{position:fixed;inset:0;z-index:9999;background:#08080b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;transition:opacity .45s,visibility .45s}
+    #page-loader.hidden{opacity:0;visibility:hidden;pointer-events:none}
+    .loader-logo{width:48px;height:48px;background:rgba(99,102,241,.12);border:1px solid rgba(99,102,241,.28);border-radius:12px;display:flex;align-items:center;justify-content:center}
+    .loader-bar{width:200px;height:2px;background:rgba(255,255,255,.05);border-radius:99px;overflow:hidden}
+    .loader-fill{height:100%;background:linear-gradient(90deg,#6366f1,#818cf8);border-radius:99px;animation:la 1.8s ease-in-out infinite}
+    @keyframes la{0%{width:0%;margin-left:0}50%{width:70%;margin-left:15%}100%{width:0%;margin-left:100%}}
+    .loader-status{font-size:11px;color:#3a3a50;letter-spacing:.05em}
+
+    textarea,input[type="text"]{background:transparent!important;border:none!important;color:#e2e2e8!important;outline:none!important;resize:none;width:100%;font-family:'Inter',sans-serif}
+    textarea::placeholder,input::placeholder{color:#2a2a38!important}
+
+    /* Messages */
+    .message-row{display:flex;align-items:flex-end;gap:8px;padding:3px 16px;transition:background .1s}
+    .message-row:hover{background:rgba(255,255,255,.015);border-radius:8px}
+    .message-row:hover .msg-actions{opacity:1}
+    .msg-actions{opacity:0;transition:opacity .15s;display:flex;align-items:center;gap:8px;margin-top:3px}
+    .msg-out{flex-direction:row-reverse}
+    .msg-out .msg-actions{justify-content:flex-end}
+    .msg-out .bubble{background:linear-gradient(140deg,#4f51c6,#6366f1);border:1px solid rgba(120,122,255,.3);border-radius:14px 3px 14px 14px!important;color:#fff}
+    .msg-in  .bubble{background:#13131a;border:1px solid rgba(255,255,255,.06);border-radius:3px 14px 14px 14px!important;color:#e2e2e8}
+    .msg-ai  .bubble{background:linear-gradient(140deg,rgba(99,102,241,.07),rgba(79,81,198,.04));border:1px solid rgba(99,102,241,.15);border-radius:3px 14px 14px 14px!important;color:#e2e2e8}
+    .md-body p{margin:0 0 6px;font-size:13px;line-height:1.7}
+    .md-body p:last-child{margin-bottom:0}
+    .md-body ul,.md-body ol{padding-left:18px;margin:5px 0;font-size:13px;line-height:1.7}
+    .md-body li{margin-bottom:3px}
+    .md-body strong{font-weight:600;color:#e8e8f0}
+    .md-body em{color:#b8b8cc;font-style:italic}
+    .md-body h1,.md-body h2,.md-body h3{font-size:13px;font-weight:600;color:#e2e2e8;margin:10px 0 4px}
+    .md-body a{color:#818cf8;text-decoration:underline;text-underline-offset:2px}
+    .msg-out .md-body p{color:rgba(255,255,255,.92)}
+    .msg-out .md-body strong{color:#fff}
+    .inline-code{background:rgba(99,102,241,.13);color:#a5b4fc;padding:1px 5px;border-radius:4px!important;font-size:11.5px;font-family:'JetBrains Mono',monospace}
+    .msg-out .inline-code{background:rgba(255,255,255,.15);color:#e0e0ff}
+    .code-wrap{background:#0c0c10;border:1px solid rgba(255,255,255,.07);border-radius:8px!important;overflow:hidden;margin-top:4px}
+    .code-header{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:rgba(255,255,255,.025);border-bottom:1px solid rgba(255,255,255,.05)}
+    .code-lang{font-size:10px;color:#6366f1;text-transform:uppercase;letter-spacing:.08em;font-family:'JetBrains Mono',monospace}
+    .copy-code-btn{display:flex;align-items:center;gap:4px;font-size:10px;color:#3a3a50;cursor:pointer;background:none;border:none;transition:color .15s;font-family:'Inter',sans-serif}
+    .copy-code-btn:hover{color:#aaa}.copy-code-btn.copied{color:#22c55e!important}
+    .code-wrap pre{margin:0!important;padding:14px!important;font-size:12px!important;line-height:1.7!important;overflow-x:auto;background:transparent!important;font-family:'JetBrains Mono',monospace!important}
+    .stream-cursor::after{content:'▋';color:#6366f1;animation:blink .75s step-end infinite}
+    @keyframes blink{50%{opacity:0}}
+    .reply-preview{border-left:2px solid rgba(99,102,241,.5);background:rgba(99,102,241,.07);border-radius:0 4px 4px 0!important;padding:4px 8px;margin-bottom:6px}
+    .msg-out .reply-preview{border-left-color:rgba(255,255,255,.25);background:rgba(255,255,255,.07)}
+    .typing-dot{width:3px;height:3px;background:#555;border-radius:99px!important;display:inline-block;animation:tdot 1.4s infinite}
+    .typing-dot:nth-child(2){animation-delay:.2s}.typing-dot:nth-child(3){animation-delay:.4s}
+    @keyframes tdot{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-4px);opacity:1}}
+    #input-box{background:#111118;border:1px solid rgba(255,255,255,.07);border-radius:12px!important;transition:border-color .2s}
+    #input-box:focus-within{border-color:rgba(99,102,241,.45)}
+    #send-btn{transition:all .15s}
+    #send-btn:disabled{opacity:.4;cursor:not-allowed}
+    .edit-input{background:#0d0d10!important;border:1px solid rgba(99,102,241,.3)!important;border-radius:8px!important;color:#e2e2e8!important;padding:6px 10px!important;font-size:13px;width:100%;outline:none!important;font-family:'Inter',sans-serif;resize:none}
+    #ai-panel{border-left:1px solid rgba(255,255,255,.04)}
+    .ai-msg-user{background:rgba(99,102,241,.1);border:1px solid rgba(99,102,241,.18);border-radius:12px 3px 12px 12px!important;margin-left:12px}
+    .ai-msg-bot{background:#14141c;border:1px solid rgba(255,255,255,.055);border-radius:3px 12px 12px 12px!important;margin-right:12px}
+    #members-panel{border-left:1px solid rgba(255,255,255,.04)}
+    .online-dot{width:7px;height:7px;background:#22c55e;border-radius:99px!important;border:1.5px solid #08080b}
+    .date-divider{display:flex;align-items:center;gap:12px;padding:8px 16px;margin:4px 0}
+    .date-divider::before,.date-divider::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.05)}
+    .msg-img{max-width:220px;max-height:160px;object-fit:cover;border-radius:8px!important;cursor:pointer;border:1px solid rgba(255,255,255,.08);margin-top:4px;transition:opacity .15s}
+    .msg-img:hover{opacity:.9}
+    .msg-file-link{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px!important;font-size:11px;color:#818cf8;text-decoration:none;margin-top:4px;transition:background .15s}
+    .msg-file-link:hover{background:rgba(99,102,241,.1)}
+    .upload-progress{height:2px;background:rgba(99,102,241,.15);border-radius:99px;overflow:hidden;margin-top:4px}
+    .upload-progress-fill{height:100%;background:#6366f1;border-radius:99px;transition:width .2s}
+    .modal-bg{backdrop-filter:blur(10px);background:rgba(0,0,0,.78)}
+    .vtab{color:#444;border-bottom:2px solid transparent;padding-bottom:10px;transition:all .15s}
+    .vtab.active{color:#e2e2e8;border-bottom-color:#6366f1}
+    #verdict-content h1,#verdict-content h2,#verdict-content h3{color:#e2e2e8;font-size:13px;margin:12px 0 6px;font-weight:600}
+    #verdict-content p{color:#999;font-size:12px;line-height:1.75;margin-bottom:8px}
+    #verdict-content ul,#verdict-content ol{color:#999;font-size:12px;padding-left:18px;margin-bottom:8px}
+    #verdict-content strong{color:#e2e2e8;font-weight:600}
+    #toast{transition:all .3s cubic-bezier(.34,1.56,.64,1);transform:translateY(14px) scale(.95);opacity:0}
+    #toast.show{transform:translateY(0) scale(1);opacity:1}
+    .soon-badge{display:inline-flex;align-items:center;font-size:9px;color:#6366f1;background:rgba(99,102,241,.1);border:1px solid rgba(99,102,241,.2);padding:1px 6px;border-radius:99px!important;margin-left:4px}
+
+    /* ── Editor Panel ─────────────────────────────── */
+    #editor-panel{border-left:1px solid rgba(255,255,255,.05);background:#0a0a0e;display:none;flex-direction:column}
+    #editor-panel.open{display:flex}
+    .file-tab{padding:0 14px;height:35px;display:flex;align-items:center;gap:6px;font-size:11px;color:#555;cursor:pointer;border-right:1px solid rgba(255,255,255,.04);border-bottom:2px solid transparent;white-space:nowrap;transition:all .15s;position:relative}
+    .file-tab:hover{color:#aaa;background:rgba(255,255,255,.03)}
+    .file-tab.active{color:#e2e2e8;border-bottom-color:#6366f1;background:rgba(99,102,241,.05)}
+    .file-tab .close-tab{opacity:0;margin-left:4px;width:14px;height:14px;display:flex;align-items:center;justify-content:center;border-radius:3px!important;transition:all .1s;color:#666}
+    .file-tab:hover .close-tab{opacity:1}
+    .file-tab .close-tab:hover{background:rgba(255,255,255,.1);color:#e2e2e8}
+    .file-lang-dot{width:7px;height:7px;border-radius:99px!important;flex-shrink:0}
+    #monaco-container{flex:1;overflow:hidden}
+    #monaco-container .monaco-editor{font-family:'JetBrains Mono',monospace!important}
+    .editor-sidebar{width:160px;flex-shrink:0;border-right:1px solid rgba(255,255,255,.04);overflow-y:auto;background:#090910}
+    .sidebar-file{padding:5px 10px;font-size:11px;color:#555;cursor:pointer;display:flex;align-items:center;gap:6px;transition:all .12s}
+    .sidebar-file:hover{background:rgba(255,255,255,.04);color:#aaa}
+    .sidebar-file.active{background:rgba(99,102,241,.08);color:#818cf8}
+    .sidebar-file .file-icon{width:12px;height:12px;flex-shrink:0}
+    #editor-statusbar{height:22px;background:#0d0d14;border-top:1px solid rgba(255,255,255,.04);display:flex;align-items:center;gap:0;flex-shrink:0;font-size:10px}
+    .statusbar-item{padding:0 10px;color:#444;border-right:1px solid rgba(255,255,255,.04);height:100%;display:flex;align-items:center;gap:4px;cursor:default}
+    .statusbar-item.live{color:#22c55e}
+    .live-dot{width:5px;height:5px;background:#22c55e;border-radius:99px!important;animation:lpulse 2s infinite}
+    @keyframes lpulse{0%,100%{opacity:1}50%{opacity:.3}}
+    /* cursor of other users */
+    .remote-cursor{position:absolute;pointer-events:none;z-index:10}
+    .remote-cursor-line{width:2px;background:#f59e0b;position:absolute}
+    .remote-cursor-label{position:absolute;top:-18px;left:0;background:#f59e0b;color:#000;font-size:9px;padding:1px 4px;border-radius:3px!important;white-space:nowrap;font-family:'Inter',sans-serif}
+  </style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="page-loader">
+  <div class="loader-logo">
+    <svg class="w-6 h-6 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+    </svg>
+  </div>
+  <div class="loader-bar"><div class="loader-fill"></div></div>
+  <p class="loader-status" id="loader-status">Initializing…</p>
+</div>
+
+<!-- APP -->
+<div id="app" class="flex h-screen w-screen overflow-hidden" style="visibility:hidden">
+
+  <!-- ══ CHAT COLUMN ══════════════════════════════════ -->
+  <div class="flex flex-col flex-1 min-w-0">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between px-4 py-2.5 border-b border-white/[0.04] bg-[#0d0d10] flex-shrink-0">
+      <div class="flex items-center gap-3">
+        <a href="/lobby/" class="p-1.5 text-gray-700 hover:text-gray-400 transition-colors rounded-lg hover:bg-white/[0.04]">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+          </svg>
+        </a>
+        <div id="room-avatar" class="w-8 h-8 flex items-center justify-center text-xs font-bold flex-shrink-0"
+             style="background:rgba(99,102,241,.13);color:#818cf8;border:1px solid rgba(99,102,241,.22);border-radius:8px"></div>
+        <div>
+          <h1 id="room-name" class="text-sm font-semibold text-white leading-none"></h1>
+          <p id="room-sub" class="text-[10px] text-gray-600 mt-0.5"></p>
+        </div>
+        <div id="github-badge" class="hidden items-center gap-1.5 ml-1 px-2 py-1 border border-white/[0.07] rounded-lg">
+          <svg class="w-3 h-3 text-gray-600" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+          </svg>
+          <a id="github-link" href="#" target="_blank" class="text-[10px] text-gray-600 hover:text-indigo-400 transition-colors">Repo</a>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <!-- Editor toggle button -->
+        <button id="editor-toggle-btn"
+          class="flex items-center gap-1.5 px-3 py-1.5 text-xs text-gray-500 border border-white/[0.06] hover:border-indigo-500/30 hover:text-indigo-400 transition-all rounded-lg">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+              d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+          </svg>Editor
+        </button>
+        <button id="voice-btn" class="flex items-center gap-1.5 px-3 py-1.5 text-xs text-gray-600 border border-white/[0.06] hover:border-white/[0.12] hover:text-gray-400 transition-all rounded-lg">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+          </svg>Voice<span class="soon-badge">Soon</span>
+        </button>
+        <button id="video-btn" class="flex items-center gap-1.5 px-3 py-1.5 text-xs text-gray-600 border border-white/[0.06] hover:border-white/[0.12] hover:text-gray-400 transition-all rounded-lg">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 10l4.553-2.069A1 1 0 0121 8.82v6.36a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+          </svg>Video<span class="soon-badge">Soon</span>
+        </button>
+        <button id="members-btn" class="flex items-center gap-1.5 px-3 py-1.5 text-xs text-gray-500 border border-white/[0.06] hover:border-white/[0.15] hover:text-white transition-all rounded-lg">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0"/>
+          </svg>Members
+        </button>
+        <button id="invite-btn" class="flex items-center gap-1.5 px-3 py-1.5 text-xs text-indigo-400 bg-indigo-500/10 border border-indigo-500/25 hover:bg-indigo-500/20 transition-all rounded-lg">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4v16m8-8H4"/>
+          </svg>Invite
+        </button>
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div id="messages" class="flex-1 overflow-y-auto py-3" style="scroll-behavior:smooth"></div>
+
+    <!-- Typing -->
+    <div id="typing-bar" class="hidden px-5 pb-1">
+      <div class="flex items-center gap-2">
+        <div class="flex gap-0.5 items-center">
+          <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+        </div>
+        <span id="typing-text" class="text-[11px] text-gray-600"></span>
+      </div>
+    </div>
+
+    <!-- Reply bar -->
+    <div id="reply-bar" class="hidden mx-4 mb-1 px-3 py-2 rounded-lg items-center justify-between"
+         style="background:rgba(99,102,241,.06);border:1px solid rgba(99,102,241,.15)">
+      <div class="flex items-center gap-2 min-w-0">
+        <svg class="w-3.5 h-3.5 text-indigo-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/>
+        </svg>
+        <span class="text-[11px] text-gray-500 truncate">
+          Replying to <strong class="text-indigo-300" id="reply-to-name"></strong>
+          <span class="text-gray-600 ml-1" id="reply-to-preview"></span>
+        </span>
+      </div>
+      <button id="cancel-reply" class="text-gray-700 hover:text-white text-xs ml-2 flex-shrink-0 transition-colors">✕</button>
+    </div>
+
+    <!-- Input -->
+    <div class="px-4 pb-4 pt-1 flex-shrink-0">
+      <div id="input-box" class="px-3 py-2.5">
+        <div id="attachment-preview" class="hidden flex-wrap gap-2 pb-2 mb-1 border-b border-white/[0.05]"></div>
+        <div class="flex items-end gap-2">
+          <label for="attachment-input" class="w-7 h-7 flex items-center justify-center text-gray-700 hover:text-indigo-400 cursor-pointer transition-colors flex-shrink-0 mb-0.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/>
+            </svg>
+          </label>
+          <input type="file" id="attachment-input" class="hidden" multiple accept="image/*,.pdf,.zip,.txt,.md,.js,.ts,.py,.html,.css"/>
+          <div class="flex-1">
+            <textarea id="msg-input" rows="1" placeholder="Message… @ai for AI, \`\`\`lang for code"
+              style="font-size:13px;line-height:1.6;max-height:120px;padding:4px 0"></textarea>
+          </div>
+          <button id="send-btn" class="w-8 h-8 bg-indigo-500 hover:bg-indigo-400 flex items-center justify-center transition-all flex-shrink-0 mb-0.5 rounded-lg">
+            <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+            </svg>
+          </button>
+        </div>
+        <p class="text-[10px] text-gray-700 mt-1.5 px-1 select-none">
+          <kbd class="opacity-50">Enter</kbd> send &nbsp;
+          <kbd class="opacity-50">Shift+Enter</kbd> newline &nbsp;
+          <span class="font-mono opacity-50">\`\`\`lang</span> code &nbsp;
+          <span class="text-indigo-500/60">@ai</span> ask AI
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ EDITOR PANEL ══════════════════════════════════ -->
+  <div id="editor-panel" class="w-[44%] flex-shrink-0">
+
+    <!-- Editor top bar -->
+    <div class="flex items-center justify-between px-3 py-1.5 border-b border-white/[0.05] bg-[#0d0d12] flex-shrink-0">
+      <div class="flex items-center gap-2">
+        <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+        </svg>
+        <span class="text-xs font-medium text-gray-400">Collaborative Editor</span>
+        <div class="live-dot" id="editor-live-dot" style="display:none"></div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <!-- Language selector -->
+        <select id="lang-select"
+          class="text-[10px] text-gray-500 bg-white/[0.04] border border-white/[0.07] rounded px-1.5 py-0.5 outline-none cursor-pointer hover:border-indigo-500/30 transition-colors">
+          <option value="javascript">JavaScript</option>
+          <option value="typescript">TypeScript</option>
+          <option value="python">Python</option>
+          <option value="java">Java</option>
+          <option value="cpp">C++</option>
+          <option value="css">CSS</option>
+          <option value="html">HTML</option>
+          <option value="json">JSON</option>
+          <option value="sql">SQL</option>
+          <option value="rust">Rust</option>
+          <option value="go">Go</option>
+          <option value="plaintext">Plain Text</option>
+        </select>
+        <!-- New file -->
+        <button id="new-file-btn"
+          class="flex items-center gap-1 px-2 py-1 text-[10px] text-gray-500 border border-white/[0.07] hover:border-indigo-500/30 hover:text-indigo-400 rounded transition-all">
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+          </svg>New
+        </button>
+        <!-- Upload file -->
+        <label for="editor-file-upload"
+          class="flex items-center gap-1 px-2 py-1 text-[10px] text-gray-500 border border-white/[0.07] hover:border-indigo-500/30 hover:text-indigo-400 rounded transition-all cursor-pointer">
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+          </svg>Upload
+        </label>
+        <input type="file" id="editor-file-upload" class="hidden" multiple/>
+        <!-- Share code as message -->
+        <button id="share-code-btn"
+          class="flex items-center gap-1 px-2 py-1 text-[10px] text-indigo-400 border border-indigo-500/25 hover:bg-indigo-500/10 rounded transition-all">
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+          </svg>Share
+        </button>
+        <!-- Close editor -->
+        <button id="close-editor-btn" class="text-gray-700 hover:text-white transition-colors p-1">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- File tabs -->
+    <div id="editor-tabs" class="flex overflow-x-auto border-b border-white/[0.05] bg-[#0a0a0e] flex-shrink-0"
+         style="scrollbar-width:none;min-height:35px">
+      <div id="tabs-container" class="flex"></div>
+    </div>
+
+    <!-- Editor main area: sidebar + Monaco -->
+    <div class="flex flex-1 min-h-0">
+
+      <!-- File sidebar -->
+      <div class="editor-sidebar">
+        <div class="px-3 py-2 text-[9px] text-gray-700 uppercase tracking-widest font-medium border-b border-white/[0.04]">Files</div>
+        <div id="sidebar-files"></div>
+      </div>
+
+      <!-- Monaco -->
+      <div id="monaco-container" class="flex-1"></div>
+    </div>
+
+    <!-- Status bar -->
+    <div id="editor-statusbar">
+      <div class="statusbar-item live" id="statusbar-live">
+        <div class="live-dot"></div>Live
+      </div>
+      <div class="statusbar-item" id="statusbar-lang">JS</div>
+      <div class="statusbar-item" id="statusbar-file">untitled.js</div>
+      <div class="statusbar-item" id="statusbar-users" style="margin-left:auto">0 editing</div>
+      <div class="statusbar-item" id="statusbar-cursor">Ln 1, Col 1</div>
+    </div>
+  </div>
+
+  <!-- ══ MEMBERS PANEL ══════════════════════════════════ -->
+  <div id="members-panel" class="w-56 flex-shrink-0 flex-col bg-[#0d0d10]" style="display:none;border-left:1px solid rgba(255,255,255,.04)">
+    <div class="px-4 py-3 border-b border-white/[0.04] flex items-center justify-between flex-shrink-0">
+      <span class="text-[10px] text-gray-600 uppercase tracking-widest font-medium">Members</span>
+      <button id="members-close" class="text-gray-700 hover:text-white text-xs transition-colors p-1">✕</button>
+    </div>
+    <div id="members-list" class="flex-1 overflow-y-auto py-2 px-2"></div>
+  </div>
+
+  <!-- ══ AI PANEL ══════════════════════════════════ -->
+  <div id="ai-panel" class="flex flex-col w-72 flex-shrink-0" style="border-left:1px solid rgba(255,255,255,.04)">
+    <div class="flex items-center justify-between px-4 py-2.5 border-b border-white/[0.04] bg-[#0d0d10]">
+      <div class="flex items-center gap-2">
+        <div class="w-7 h-7 bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center rounded-lg">
+          <span class="text-[9px] text-indigo-400 font-bold tracking-wide">AI</span>
+        </div>
+        <div>
+          <p class="text-xs font-semibold text-white leading-none">Stack AI</p>
+          <p class="text-[10px] text-gray-600 mt-0.5">Private · Gemini Flash</p>
+        </div>
+      </div>
+      <button id="clear-ai-btn" class="text-[10px] text-gray-700 hover:text-gray-400 transition-colors px-2 py-1 rounded hover:bg-white/[0.04]">Clear</button>
+    </div>
+    <div id="ai-messages" class="flex-1 overflow-y-auto px-3 py-3 space-y-2">
+      <div class="ai-msg-bot p-3">
+        <p class="text-[10px] text-indigo-400 font-medium mb-1">Stack AI</p>
+        <p class="text-xs text-gray-500 leading-relaxed">Hi! Ask me to debug, explain, generate or refactor code.<br>
+          <span class="text-indigo-400/70">This chat is private to you.</span>
+        </p>
+      </div>
+    </div>
+    <div class="px-3 pb-3 pt-1 flex-shrink-0">
+      <div class="flex gap-2 bg-[#111118] border border-white/[0.06] rounded-xl p-2 focus-within:border-indigo-500/30 transition-colors">
+        <textarea id="ai-input" rows="2" placeholder="Ask AI anything…"
+          style="font-size:12px;max-height:80px;padding:2px 0"></textarea>
+        <button id="ai-send-btn" class="w-7 bg-indigo-500 hover:bg-indigo-400 flex items-center justify-center transition-all flex-shrink-0 rounded-lg self-end mb-0.5">
+          <svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end #app -->
+
+<!-- ══ INVITE MODAL ═════════════════════════════════ -->
+<div id="invite-modal" class="fixed inset-0 hidden items-center justify-center modal-bg z-50">
+  <div class="bg-[#0d0d12] border border-white/[0.07] rounded-2xl p-6 w-96 max-w-[90vw]">
+    <div class="flex items-center justify-between mb-5">
+      <h3 class="text-sm font-semibold text-white">Invite to Room</h3>
+      <button id="close-invite-modal" class="text-gray-700 hover:text-white text-sm transition-colors">✕</button>
+    </div>
+    <p class="text-xs text-gray-600 mb-3">Share this link to invite people</p>
+    <div class="flex gap-2">
+      <input type="text" id="invite-link-val" class="flex-1 bg-white/[0.04] border border-white/[0.08] rounded-lg px-3 py-2 text-xs text-gray-300 outline-none" readonly/>
+      <button id="copy-invite-btn" class="px-3 py-2 bg-indigo-500 hover:bg-indigo-400 text-white text-xs rounded-lg transition-all">Copy</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ NEW FILE MODAL ════════════════════════════════ -->
+<div id="new-file-modal" class="fixed inset-0 hidden items-center justify-center modal-bg z-50">
+  <div class="bg-[#0d0d12] border border-white/[0.07] rounded-2xl p-6 w-80 max-w-[90vw]">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-sm font-semibold text-white">New File</h3>
+      <button id="close-new-file-modal" class="text-gray-700 hover:text-white text-sm">✕</button>
+    </div>
+    <input id="new-file-name" type="text" placeholder="e.g. index.js, app.py, styles.css"
+      class="w-full bg-white/[0.04] border border-white/[0.08] focus:border-indigo-500/40 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-700 outline-none transition-colors mb-4"/>
+    <p id="new-file-error" class="text-xs text-red-400 mb-3 hidden"></p>
+    <div class="flex gap-2">
+      <button id="confirm-new-file"
+        class="flex-1 py-2 bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-medium rounded-xl transition-all">
+        Create File
+      </button>
+      <button id="cancel-new-file"
+        class="px-4 py-2 border border-white/[0.07] hover:border-white/[0.15] text-gray-400 text-sm rounded-xl transition-all">
+        Cancel
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ COMING SOON ══════════════════════════════════ -->
+<div id="coming-soon-modal" class="fixed inset-0 hidden items-center justify-center modal-bg z-50">
+  <div class="bg-[#0d0d12] border border-white/[0.07] rounded-2xl p-8 text-center w-80">
+    <div class="w-12 h-12 bg-indigo-500/10 border border-indigo-500/20 rounded-2xl flex items-center justify-center mx-auto mb-4">
+      <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+      </svg>
+    </div>
+    <h3 class="text-sm font-semibold text-white mb-2">Coming Soon</h3>
+    <p class="text-xs text-gray-600 mb-5">This feature is under development.</p>
+    <button id="close-soon-modal" class="px-4 py-2 bg-white/[0.05] hover:bg-white/[0.08] text-xs text-gray-400 rounded-lg transition-all">Got it</button>
+  </div>
+</div>
+
+<!-- ══ LIGHTBOX ═════════════════════════════════════ -->
+<div id="lightbox" class="fixed inset-0 hidden items-center justify-center modal-bg z-[60]">
+  <div class="max-w-3xl max-h-[90vh] p-3">
+    <img id="lightbox-img" src="" class="max-w-full max-h-[85vh] rounded-lg border border-white/10" alt=""/>
+  </div>
+  <button class="absolute top-4 right-4 text-gray-400 hover:text-white text-xl"
+    onclick="document.getElementById('lightbox').classList.add('hidden');document.getElementById('lightbox').classList.remove('flex')">✕</button>
+</div>
+
+<!-- ══ TOAST ════════════════════════════════════════ -->
+<div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-[#0d0d12] border border-white/10 px-3.5 py-2 rounded-lg flex items-center gap-2 text-xs text-gray-200 z-[80] pointer-events-none">
+  <span id="toast-icon" class="text-sm">ℹ</span>
+  <span id="toast-msg">Message</span>
+</div>
+
+<script>
+$(document).ready(function () {
+  const AI_BASE = 'https://backend.stack-room.dev/ai';
+  const setStatus = m => $('#loader-status').text(m);
+
+  function waitForFirebase(cb) {
+    if (window.__fb) return cb();
+    window.addEventListener('firebase-ready', cb, { once:true });
+  }
+  waitForFirebase(init);
+
+  async function init() {
+    const { auth, db, fns } = window.__fb;
+    const {
+      collection, addDoc, onSnapshot, query, orderBy, limit,
+      serverTimestamp, doc, setDoc, deleteDoc, updateDoc,
+      getDocs, signInWithCustomToken
+    } = fns;
+
+    let currentUser  = null;
+    let currentRoom  = null;
+    let replyTo      = null;
+    let typingTimer  = null;
+    let isTyping     = false;
+    let aiHistory    = [];
+    let lastDateLabel = null;
+    let unsubMessages = null;
+    let unsubTyping   = null;
+    let pendingFiles  = [];
+
+    // ── Editor state ──────────────────────────────────────────
+    let monacoEditor      = null;
+    let editorOpen        = false;
+    let currentFileId     = null;
+    let currentFileMeta   = null;
+    let unsubFileList     = null;
+    let unsubFileContent  = null;
+    let suppressSync      = false;
+    let pushTimer         = null;
+    let monacoReady       = false;
+    let allFiles          = [];
+
+    const parts    = location.pathname.split('/').filter(Boolean);
+    const roomCode = parts[1] ?? null;
+    if (!roomCode) { location.href = '/lobby/'; return; }
+
+    // ── Auth ──────────────────────────────────────────────────
+    setStatus('Authenticating…');
+    try {
+      currentUser = await $.ajax({ url:'/api/auth/me/', method:'GET', xhrFields:{ withCredentials:true } });
+    } catch { location.href = `/auth/google/?redirect=/room/${roomCode}/`; return; }
+
+    setStatus('Connecting to Firebase…');
+    try {
+      const fbRes = await $.ajax({ url:'/api/auth/firebase-token/', method:'GET', xhrFields:{ withCredentials:true } });
+      await signInWithCustomToken(auth, fbRes.token);
+    } catch(e) { console.error('Firebase auth:', e); }
+
+    setStatus('Loading room…');
+    try {
+      currentRoom = await $.ajax({ url:`/api/rooms/info/${roomCode}/`, method:'GET', xhrFields:{ withCredentials:true } });
+    } catch(xhr) {
+      if (xhr.status === 403) location.href = `/join/${roomCode}/`;
+      else location.href = '/lobby/';
+      return;
+    }
+
+    setStatus('Almost ready…');
+    renderRoomHeader(currentRoom);
+    loadMembers();
+    listenToTyping();
+    $('#invite-link-val').val(`${location.origin}/join/${currentRoom.invite_code}`);
+    setStatus('Loading messages…');
+    listenToMessages();
+    $('#page-loader').addClass('hidden');
+    $('#app').css('visibility','visible');
+    document.title = `${currentRoom.name} — StackRoom`;
+
+    // ── Monaco init (lazy) ────────────────────────────────────
+    require.config({ paths:{ 'vs':'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.0/min/vs' } });
+
+    function loadMonaco(cb) {
+      if (monacoReady) { cb?.(); return; }
+      require(['vs/editor/editor.main'], function() {
+        monacoReady = true;
+        monaco.editor.defineTheme('stackroom', {
+          base: 'vs-dark',
+          inherit: true,
+          rules: [
+            { token:'comment', foreground:'4a5568', fontStyle:'italic' },
+            { token:'keyword', foreground:'818cf8' },
+            { token:'string',  foreground:'6ee7b7' },
+            { token:'number',  foreground:'f9a8d4' },
+          ],
+          colors: {
+            'editor.background':          '#08080e',
+            'editor.foreground':          '#e2e2e8',
+            'editor.lineHighlightBackground': '#0d0d16',
+            'editor.selectionBackground': 'rgba(99,102,241,0.3)',
+            'editorLineNumber.foreground':'#2a2a3a',
+            'editorLineNumber.activeForeground':'#6366f1',
+            'editorCursor.foreground':    '#6366f1',
+            'editor.inactiveSelectionBackground':'rgba(99,102,241,0.15)',
+            'editorIndentGuide.background':'#1a1a28',
+            'editorWidget.background':    '#0d0d14',
+            'editorWidget.border':        '#1a1a28',
+          }
+        });
+
+        monacoEditor = monaco.editor.create(document.getElementById('monaco-container'), {
+          value:             '// Select a file from the sidebar or create a new one\n',
+          language:          'javascript',
+          theme:             'stackroom',
+          fontSize:          13,
+          fontFamily:        "'JetBrains Mono', monospace",
+          fontLigatures:     true,
+          lineNumbers:       'on',
+          minimap:           { enabled: false },
+          automaticLayout:   true,
+          scrollBeyondLastLine: false,
+          padding:           { top: 12, bottom: 12 },
+          renderLineHighlight:'line',
+          smoothScrolling:   true,
+          cursorBlinking:    'phase',
+          cursorSmoothCaretAnimation: 'on',
+          tabSize:           2,
+          wordWrap:          'off',
+          bracketPairColorization: { enabled: true },
+          suggest:           { showKeywords: true, showSnippets: true }
+        });
+
+        // Cursor position → status bar
+        monacoEditor.onDidChangeCursorPosition(e => {
+          $('#statusbar-cursor').text(`Ln ${e.position.lineNumber}, Col ${e.position.column}`);
+        });
+
+        // Content change → debounced push to Firestore
+        monacoEditor.onDidChangeModelContent(() => {
+          if (suppressSync || !currentFileId) return;
+          clearTimeout(pushTimer);
+          pushTimer = setTimeout(() => pushEditorContent(), 400);
+        });
+
+        cb?.();
+      });
+    }
+
+    // ── Toggle editor panel ───────────────────────────────────
+    $('#editor-toggle-btn, #close-editor-btn').on('click', function() {
+      editorOpen = !editorOpen;
+      if ($(this).is('#close-editor-btn')) editorOpen = false;
+      $('#editor-panel').toggleClass('open', editorOpen);
+      if (editorOpen) {
+        loadMonaco(() => {
+          startFileListListener();
+        });
+      } else {
+        unsubFileList?.();
+        unsubFileContent?.();
+      }
+    });
+
+    // ── File list listener ────────────────────────────────────
+    function startFileListListener() {
+      if (unsubFileList) return;
+      const filesCol = collection(db, `rooms/${currentRoom.id}/editor_files`);
+      const q        = query(filesCol, orderBy('created_at','asc'));
+
+      unsubFileList = onSnapshot(q, snap => {
+        allFiles = [];
+        snap.forEach(d => allFiles.push({ id:d.id, ...d.data() }));
+        renderSidebar();
+        renderTabs();
+        // auto open first file if none open
+        if (!currentFileId && allFiles.length) {
+          openFile(allFiles[0]);
+        }
+        $('#editor-live-dot').css('display','block');
+        $('#statusbar-live').show();
+      }, err => console.warn('[editor files]', err.message));
+    }
+
+    // ── Render sidebar ────────────────────────────────────────
+    function renderSidebar() {
+      const el = $('#sidebar-files').empty();
+      if (!allFiles.length) {
+        el.html('<div class="px-3 py-3 text-[10px] text-gray-700 italic">No files yet.<br>Click + New to start.</div>');
+        return;
+      }
+      allFiles.forEach(f => {
+        const isActive = f.id === currentFileId;
+        el.append(`
+          <div class="sidebar-file ${isActive?'active':''}" data-file-id="${f.id}">
+            <svg class="file-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+            <span class="truncate">${esc(f.name)}</span>
+          </div>`);
+      });
+    }
+
+    // ── Render tabs ───────────────────────────────────────────
+    function renderTabs() {
+      const el = $('#tabs-container').empty();
+      allFiles.forEach(f => {
+        const isActive = f.id === currentFileId;
+        const clr = langColor(f.language || 'plaintext');
+        el.append(`
+          <div class="file-tab ${isActive?'active':''}" data-file-id="${f.id}">
+            <div class="file-lang-dot" style="background:${clr}"></div>
+            <span>${esc(f.name)}</span>
+            <button class="close-tab" data-file-id="${f.id}">✕</button>
+          </div>`);
+      });
+    }
+
+    // ── Open a file ───────────────────────────────────────────
+    function openFile(file) {
+      if (!monacoEditor) { loadMonaco(() => openFile(file)); return; }
+
+      currentFileId   = file.id;
+      currentFileMeta = file;
+
+      renderSidebar();
+      renderTabs();
+
+      const lang = file.language || 'plaintext';
+      monaco.editor.setModelLanguage(monacoEditor.getModel(), lang);
+      $('#lang-select').val(lang);
+      $('#statusbar-lang').text(lang.toUpperCase().substring(0,5));
+      $('#statusbar-file').text(file.name);
+
+      // Cancel previous content listener
+      unsubFileContent?.();
+
+      // Listen to content doc
+      const contentDoc = doc(db, `rooms/${currentRoom.id}/editor_files/${file.id}/content/state`);
+      unsubFileContent = onSnapshot(contentDoc, snap => {
+        const data = snap.data();
+        const text = data?.text ?? '';
+        if (!suppressSync) {
+          const cur = monacoEditor.getValue();
+          if (cur !== text) {
+            suppressSync = true;
+            // Preserve cursor position across remote updates
+            const pos = monacoEditor.getPosition();
+            monacoEditor.setValue(text);
+            if (pos) monacoEditor.setPosition(pos);
+            suppressSync = false;
+          }
+        }
+        const editors = data?.active_users ?? 0;
+        $('#statusbar-users').text(`${editors} editing`);
+      }, err => console.warn('[content]', err.message));
+    }
+
+    // ── Push editor content to Firestore ──────────────────────
+    function pushEditorContent() {
+      if (!currentFileId || !monacoEditor) return;
+      const text       = monacoEditor.getValue();
+      const contentDoc = doc(db, `rooms/${currentRoom.id}/editor_files/${currentFileId}/content/state`);
+      setDoc(contentDoc, {
+        text,
+        updated_at:   serverTimestamp(),
+        last_user_id: String(currentUser.id)
+      }, { merge:true }).catch(e => console.warn('[push]', e.message));
+    }
+
+    // ── Language change ───────────────────────────────────────
+    $('#lang-select').on('change', function() {
+      const lang = $(this).val();
+      if (monacoEditor) {
+        monaco.editor.setModelLanguage(monacoEditor.getModel(), lang);
+        $('#statusbar-lang').text(lang.toUpperCase().substring(0,5));
+      }
+      if (currentFileId) {
+        const fileDocRef = doc(db, `rooms/${currentRoom.id}/editor_files/${currentFileId}`);
+        updateDoc(fileDocRef, { language:lang, updated_at:serverTimestamp() }).catch(()=>{});
+        // update tab color
+        const clr = langColor(lang);
+        $(`.file-tab[data-file-id="${currentFileId}"] .file-lang-dot`).css('background', clr);
+      }
+    });
+
+    // ── Click tab ─────────────────────────────────────────────
+    $(document).on('click', '.file-tab:not(.close-tab)', function(e) {
+      if ($(e.target).hasClass('close-tab') || $(e.target).closest('.close-tab').length) return;
+      const id   = $(this).data('file-id');
+      const file = allFiles.find(f => f.id === id);
+      if (file) openFile(file);
+    });
+
+    // ── Close tab (delete file) ───────────────────────────────
+    $(document).on('click', '.close-tab', function(e) {
+      e.stopPropagation();
+      const id = $(this).data('file-id');
+      if (!confirm('Delete this file for everyone?')) return;
+      deleteDoc(doc(db, `rooms/${currentRoom.id}/editor_files/${id}`)).catch(()=>{});
+      deleteDoc(doc(db, `rooms/${currentRoom.id}/editor_files/${id}/content/state`)).catch(()=>{});
+      if (currentFileId === id) {
+        currentFileId = null;
+        monacoEditor?.setValue('');
+        const next = allFiles.find(f => f.id !== id);
+        if (next) openFile(next);
+      }
+    });
+
+    // ── Click sidebar file ────────────────────────────────────
+    $(document).on('click', '.sidebar-file', function() {
+      const id   = $(this).data('file-id');
+      const file = allFiles.find(f => f.id === id);
+      if (file) openFile(file);
+    });
+
+    // ── New file modal ────────────────────────────────────────
+    $('#new-file-btn').on('click', () => {
+      $('#new-file-name').val('');
+      $('#new-file-error').addClass('hidden');
+      $('#new-file-modal').removeClass('hidden').addClass('flex');
+      setTimeout(() => $('#new-file-name').focus(), 80);
+    });
+    $('#close-new-file-modal, #cancel-new-file').on('click', () => {
+      $('#new-file-modal').addClass('hidden').removeClass('flex');
+    });
+    $('#new-file-name').on('keydown', e => { if (e.key==='Enter') $('#confirm-new-file').click(); });
+
+    $('#confirm-new-file').on('click', async function() {
+      const name = $('#new-file-name').val().trim();
+      if (!name) { $('#new-file-error').text('File name is required').removeClass('hidden'); return; }
+
+      const lang    = guessLang(name);
+      const filesCol = collection(db, `rooms/${currentRoom.id}/editor_files`);
+      const newRef   = await addDoc(filesCol, {
+        name,
+        language:   lang,
+        created_by: String(currentUser.id),
+        created_at: serverTimestamp(),
+        updated_at: serverTimestamp()
+      });
+      await setDoc(doc(db, `rooms/${currentRoom.id}/editor_files/${newRef.id}/content/state`), {
+        text:       `// ${name}\n`,
+        updated_at: serverTimestamp()
+      });
+
+      $('#new-file-modal').addClass('hidden').removeClass('flex');
+      showToast('success', `Created ${name}`);
+    });
+
+    // ── Upload file → read text → create editor file ──────────
+    $('#editor-file-upload').on('change', async function() {
+      const files = Array.from(this.files || []);
+      if (!files.length) return;
+
+      for (const file of files) {
+        const name = file.name;
+        const lang = guessLang(name);
+
+        // read text content
+        const text = await new Promise((res, rej) => {
+          const reader = new FileReader();
+          reader.onload  = e => res(e.target.result);
+          reader.onerror = rej;
+          reader.readAsText(file);
+        }).catch(() => `// Binary or unreadable file: ${name}\n`);
+
+        const filesCol = collection(db, `rooms/${currentRoom.id}/editor_files`);
+        const newRef   = await addDoc(filesCol, {
+          name,
+          language:   lang,
+          created_by: String(currentUser.id),
+          created_at: serverTimestamp(),
+          updated_at: serverTimestamp()
+        });
+        await setDoc(doc(db, `rooms/${currentRoom.id}/editor_files/${newRef.id}/content/state`), {
+          text,
+          updated_at: serverTimestamp()
+        });
+        showToast('success', `Uploaded ${name}`);
+      }
+      this.value = '';
+    });
+
+    // ── Share code as chat message ─────────────────────────────
+    $('#share-code-btn').on('click', async function() {
+      if (!monacoEditor || !currentFileMeta) { showToast('error','No file open'); return; }
+      const code = monacoEditor.getValue().trim();
+      if (!code) { showToast('error','Editor is empty'); return; }
+      const lang = currentFileMeta.language || 'plaintext';
+      try {
+        await addDoc(collection(db, `rooms/${currentRoom.id}/messages`), {
+          room_id:         currentRoom.id,
+          user_id:         String(currentUser.id),
+          user_name:       currentUser.name,
+          avatar_url:      currentUser.avatar_url || '',
+          content:         code,
+          type:            'code',
+          language:        lang,
+          attachments:     [],
+          is_ai_response:  false,
+          edited:          false,
+          created_at:      serverTimestamp()
+        });
+        showToast('success', 'Code shared to chat');
+      } catch { showToast('error', 'Share failed'); }
+    });
+
+    // ══════════════════════════════════════════════════════════
+    // MESSAGES (exact same as your original)
+    // ══════════════════════════════════════════════════════════
+
+function listenToMessages(onFirstLoad) {
+
+  const msgsRef = collection(db, `rooms/${currentRoom.id}/messages`);
+  const q       = query(msgsRef, orderBy('created_at','asc'), limit(100));
+
+  let firstLoad = true;
+
+  unsubMessages = onSnapshot(q, snapshot => {
+
+    const container = $('#messages');
+
+    // ───────── FIRST LOAD ─────────
+    if (firstLoad) {
+
+      container.empty();
+      lastDateLabel = null;
+
+      snapshot.forEach(docSnap => {
+        appendMessage({ id: docSnap.id, ...docSnap.data() });
+      });
+
+      requestAnimationFrame(() => {
+        scrollToBottom(false, true);
+      });
+
+      firstLoad = false;
+      onFirstLoad?.();
+      return;
+    }
+
+    // ───────── LIVE UPDATES ─────────
+    snapshot.docChanges().forEach(change => {
+
+      const msg = { id: change.doc.id, ...change.doc.data() };
+
+      // NEW MESSAGE
+      if (change.type === "added") {
+        appendMessage(msg);
+
+        requestAnimationFrame(() => {
+          scrollToBottom(true);
+        });
+      }
+
+      if (change.type === "modified") {
+
+        const row = $(`.message-row[data-id="${msg.id}"]`);
+
+        if (!row.length) return;
+
+        // If it's AI message → re-render markdown
+        if (msg.is_ai_response) {
+          const mdEl = row.find('.md-body')[0];
+          if (mdEl) {
+            renderMarkdown(mdEl, msg.content || '');
+            if (!msg.streaming) {
+              mdEl.classList.remove('stream-cursor');
+            }
+          }
+        }
+
+        // If normal edited message
+        if (!msg.is_ai_response && msg.edited) {
+          row.find('.msg-content').html(parseUserText(msg.content || ''));
+          row.find('.edited-tag').removeClass('hidden');
+        }
+
+        requestAnimationFrame(() => {
+          scrollToBottom(true);
+        });
+      }
+
+      // MESSAGE DELETED
+      if (change.type === "removed") {
+        $(`.message-row[data-id="${msg.id}"]`).remove();
+      }
+
+    });
+
+  });
+}
+
+    function appendMessage(msg) {
+      const isOwn = String(msg.user_id) === String(currentUser.id);
+      const isAI  = msg.is_ai_response === true;
+      const ts    = msg.created_at?.toDate?.() || new Date();
+
+      const dateStr = ts.toDateString();
+      if (dateStr !== lastDateLabel) {
+        lastDateLabel = dateStr;
+        const today     = new Date().toDateString();
+        const yesterday = new Date(Date.now()-86400000).toDateString();
+        const label     = dateStr === today ? 'Today' : dateStr === yesterday ? 'Yesterday'
+                          : ts.toLocaleDateString('en-IN', { month:'short', day:'numeric', year:'numeric' });
+        $('#messages').append(`<div class="date-divider"><span class="text-[10px] text-gray-700 select-none px-2">${label}</span></div>`);
+      }
+
+      const rowClass  = isAI ? 'msg-ai' : isOwn ? 'msg-out msg-in' : 'msg-in';
+      const avatarHtml = isOwn ? '' : isAI
+        ? `<div class="w-7 h-7 bg-indigo-500/15 border border-indigo-500/25 flex items-center justify-center rounded-full flex-shrink-0 self-end" style="margin-bottom:28px"><span class="text-[8px] text-indigo-400 font-bold">AI</span></div>`
+        : `<img src="${esc(msg.avatar_url||'')}" class="w-7 h-7 object-cover rounded-full flex-shrink-0 self-end border border-white/10" style="margin-bottom:28px"
+             onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(msg.user_name||'U')}&background=1a1a2e&color=818cf8&size=32'"/>`;
+
+      let replyHtml = '';
+      if (msg.reply_to_content) {
+        replyHtml = `<div class="reply-preview">
+          <p class="text-[10px] font-medium text-indigo-300 mb-0.5">${esc(msg.reply_to_name||'User')}</p>
+          <p class="text-[11px] text-gray-600 truncate">${esc((msg.reply_to_content||'').substring(0,80))}</p>
+        </div>`;
+      }
+
+      let contentHtml = '';
+      if (msg.type === 'code') {
+        const lang = msg.language || 'plaintext';
+        const hl   = hljs.highlight(msg.content||'', { language: hljs.getLanguage(lang)?lang:'plaintext', ignoreIllegals:true }).value;
+        contentHtml = `<div class="code-wrap w-full">
+          <div class="code-header">
+            <span class="code-lang">${esc(lang)}</span>
+            <button class="verdict-btn flex items-center gap-1 text-[10px] text-indigo-400 hover:text-indigo-300 transition-colors"
+              data-msg-id="${esc(msg.id)}" data-code="${encodeURIComponent(msg.content||'')}" data-lang="${esc(lang)}">
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                  d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+              </svg>AI Verdict
+            </button>
+          </div>
+          <pre><code class="hljs language-${esc(lang)}">${hl}</code></pre>
+        </div>`;
+      } else if (isAI) {
+        const mdId = `md-${msg.id}`;
+        contentHtml = `<div class="md-body ${msg.streaming?'stream-cursor':''}" id="${mdId}" style="word-break:break-word"></div>`;
+        setTimeout(() => {
+          const el = document.getElementById(mdId);
+          if (el && msg.content) renderMarkdown(el, msg.content);
+        }, 0);
+      } else {
+        let attachHtml = '';
+        if (msg.attachments?.length) {
+          msg.attachments.forEach(a => {
+            if (a.type?.startsWith('image')) {
+              attachHtml += `<br><img src="${esc(a.url)}" class="msg-img" alt="${esc(a.name)}" loading="lazy"/>`;
+            } else {
+              attachHtml += `<br><a href="${esc(a.url)}" target="_blank" class="msg-file-link" download="${esc(a.name)}">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                    d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/>
+                </svg>${esc(a.name)}</a>`;
+            }
+          });
+        }
+        const textPart = msg.content
+          ? `<p class="text-[13px] leading-relaxed msg-content" style="word-break:break-word">${parseUserText(msg.content)}</p>`
+          : '';
+        contentHtml = textPart + attachHtml;
+      }
+
+      const actionsHtml = `<div class="msg-actions">
+        <button class="reply-msg-btn text-[10px] text-gray-700 hover:text-gray-400 transition-colors"
+          data-id="${esc(msg.id)}" data-name="${esc(msg.user_name||'User')}" data-content="${esc((msg.content||'').substring(0,100))}">Reply</button>
+        ${isOwn && !isAI ? `
+          <button class="edit-msg-btn text-[10px] text-gray-700 hover:text-indigo-400 transition-colors"
+            data-id="${esc(msg.id)}" data-content="${esc(msg.content||'')}">Edit</button>
+          <button class="delete-msg-btn text-[10px] text-gray-700 hover:text-red-400 transition-colors"
+            data-id="${esc(msg.id)}">Delete</button>` : ''}
+      </div>`;
+
+      const nameHtml = !isOwn
+        ? `<p class="text-[11px] font-semibold ${isAI?'text-indigo-400':'text-gray-400'} mb-1">${esc(msg.user_name||'User')}</p>`
+        : '';
+
+      const metaHtml = `<div class="flex items-center gap-2 mt-1 ${isOwn?'justify-end':''}">
+        <span class="text-[10px] text-gray-700">${formatTime(ts)}</span>
+        <span class="edited-tag text-[10px] text-gray-700 ${msg.edited?'':'hidden'}">edited</span>
+      </div>`;
+
+      $('#messages').append(`
+        <div class="message-row ${rowClass}" data-id="${esc(msg.id)}">
+          ${avatarHtml}
+          <div class="flex flex-col max-w-72 ${isOwn?'items-end':''}">
+            ${nameHtml}
+            <div class="bubble px-3 py-2.5 ${msg.type==='code'?'!p-0 overflow-hidden':''}">
+              ${replyHtml}${contentHtml}
+            </div>
+            ${metaHtml}${actionsHtml}
+          </div>
+        </div>`);
+        
+        scrollToBottom(true);
+    }
+
+    function parseUserText(t) {
+      return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+              .replace(/@ai/gi,'<span class="font-medium text-indigo-400">@ai</span>')
+              .replace(/@([a-zA-Z0-9_]+)/g,'<span class="text-indigo-300 font-medium">@$1</span>');
+    }
+
+    // ── Send message ──────────────────────────────────────────
+    async function sendMessage() {
+      const raw   = $('#msg-input').val().trim();
+      const files = [...pendingFiles];
+      if (!raw && !files.length) return;
+
+      $('#send-btn').prop('disabled', true);
+
+      const aiMatch = raw.match(/@ai\s+([\s\S]+)/i);
+      if (aiMatch && !files.length) {
+        await sendGroupAIMessage(aiMatch[1], raw);
+        $('#send-btn').prop('disabled', false);
+        return;
+      }
+
+      const codeMatch = raw.match(/^```(\S*)\n([\s\S]+)```$/);
+      const type      = codeMatch ? 'code' : 'text';
+      const content   = codeMatch ? codeMatch[2].trim() : raw;
+      const language  = codeMatch ? (codeMatch[1] || autoDetectLang(content)) : null;
+
+      let attachments = [];
+      if (files.length) {
+        try {
+          showToast('info', `Uploading ${files.length} file${files.length>1?'s':''}…`);
+          attachments = await uploadAttachments(files);
+        } catch {
+          showToast('error','Upload failed');
+          $('#send-btn').prop('disabled', false);
+          return;
+        }
+      }
+
+      try {
+        await addDoc(collection(db, `rooms/${currentRoom.id}/messages`), {
+          room_id:        currentRoom.id,
+          user_id:        String(currentUser.id),
+          user_name:      currentUser.name,
+          avatar_url:     currentUser.avatar_url || '',
+          content,
+          type,
+          language:       language || null,
+          attachments,
+          reply_to:       replyTo?.id || null,
+          reply_to_name:  replyTo?.name || null,
+          reply_to_content: replyTo?.content || null,
+          is_ai_response: false,
+          edited:         false,
+          created_at:     serverTimestamp()
+        });
+        $('#msg-input').val('').trigger('input');
+        $('#msg-input')[0].style.height = 'auto';
+        clearReply();
+        stopTyping();
+        clearAttachments();
+        scrollToBottom(true, true);
+      } catch { showToast('error','Send failed'); }
+      finally  { $('#send-btn').prop('disabled', false); }
+    }
+
+    async function sendGroupAIMessage(query, rawContent) {
+      await addDoc(collection(db, `rooms/${currentRoom.id}/messages`), {
+        room_id:currentRoom.id, user_id:String(currentUser.id), user_name:currentUser.name,
+        avatar_url:currentUser.avatar_url||'', content:rawContent, type:'text', attachments:[],
+        is_ai_response:false, edited:false, created_at:serverTimestamp()
+      });
+      $('#msg-input').val('').trigger('input');
+      clearReply();
+
+      const placeholderRef = await addDoc(collection(db, `rooms/${currentRoom.id}/messages`), {
+        room_id:currentRoom.id, user_id:'0', user_name:'Stack AI', avatar_url:'',
+        content:'', type:'text', attachments:[], is_ai_response:true, streaming:true,
+        edited:false, created_at:serverTimestamp()
+      });
+
+      let accumulated = '';
+      streamSSE(`${AI_BASE}/group`, { query, room_id:currentRoom.id },
+        text => {
+          accumulated += text;
+          const mdEl = document.querySelector(`.message-row[data-id="${placeholderRef.id}"] .md-body`);
+          if (mdEl) { renderMarkdown(mdEl, accumulated); mdEl.classList.add('stream-cursor'); }
+          scrollToBottom(true, true);
+        },
+        full => {
+          const finalText = full || accumulated;
+          const mdEl = document.querySelector(`.message-row[data-id="${placeholderRef.id}"] .md-body`);
+          if (mdEl) { renderMarkdown(mdEl, finalText); mdEl.classList.remove('stream-cursor'); }
+          updateDoc(placeholderRef, { content:finalText, streaming:false }).catch(()=>{});
+        },
+        () => {
+          showToast('error','AI failed');
+          deleteDoc(placeholderRef).catch(()=>{});
+        }
+      );
+    }
+
+    // ── Input events ──────────────────────────────────────────
+    $('#msg-input').on('input', function() {
+      this.style.height = 'auto';
+      this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+      handleTyping();
+    });
+    $('#msg-input').on('keydown', function(e) {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+    });
+    $('#send-btn').on('click', sendMessage);
+
+    // ── Attachments ───────────────────────────────────────────
+    $('#attachment-input').on('change', function() {
+      pendingFiles = Array.from(this.files||[]);
+      if (!pendingFiles.length) return;
+      $('#attachment-preview').empty().removeClass('hidden').addClass('flex');
+      pendingFiles.forEach(f => {
+        const isImg = f.type.startsWith('image');
+        let preview = '';
+        if (isImg) {
+          const url = URL.createObjectURL(f);
+          preview = `<img src="${url}" class="w-12 h-12 object-cover rounded-lg border border-white/10"/>`;
+        }
+        const tag = $(`<div class="relative flex items-center gap-2 px-2 py-1.5 bg-white/[0.04] border border-white/[0.06] rounded-lg">
+          ${preview}
+          <div>
+            <p class="text-[10px] text-gray-300 leading-none">${esc(f.name.length>18?f.name.substring(0,16)+'…':f.name)}</p>
+            <p class="text-[9px] text-gray-600 mt-0.5">${(f.size/1024).toFixed(0)} KB</p>
+          </div>
+          <button class="remove-file-btn absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-[9px] rounded-full flex items-center justify-center">✕</button>
+        </div>`);
+        tag.find('.remove-file-btn').on('click', () => {
+          tag.remove();
+          pendingFiles = pendingFiles.filter(p => p.name !== f.name);
+          if (!pendingFiles.length) $('#attachment-preview').addClass('hidden').removeClass('flex');
+        });
+        $('#attachment-preview').append(tag);
+      });
+    });
+
+    function clearAttachments() {
+      pendingFiles = [];
+      $('#attachment-preview').empty().addClass('hidden').removeClass('flex');
+      $('#attachment-input').val('');
+    }
+
+    async function uploadAttachments(files) {
+      if (!files.length) return [];
+      const fd = new FormData();
+      files.forEach(f => fd.append('files', f));
+      const resp = await fetch('https://backend.stack-room.dev/files/upload', {
+        method:'POST', credentials:'include', body:fd
+      });
+      if (!resp.ok) throw new Error('upload failed');
+      const data = await resp.json();
+      return data.files;
+    }
+
+    // ── Reply ─────────────────────────────────────────────────
+    $(document).on('click', '.reply-msg-btn', function() {
+      replyTo = { id:$(this).data('id'), name:$(this).data('name'), content:$(this).data('content') };
+      $('#reply-to-name').text(replyTo.name);
+      $('#reply-to-preview').text(replyTo.content);
+      $('#reply-bar').removeClass('hidden').addClass('flex');
+      $('#msg-input').focus();
+    });
+    $('#cancel-reply').on('click', clearReply);
+    function clearReply() { replyTo=null; $('#reply-bar').addClass('hidden').removeClass('flex'); }
+
+    // ── Delete ────────────────────────────────────────────────
+    $(document).on('click', '.delete-msg-btn', function() {
+      if (!confirm('Delete this message?')) return;
+      deleteDoc(doc(db, `rooms/${currentRoom.id}/messages/${$(this).data('id')}`)).catch(()=>{});
+    });
+
+    // ── Edit ──────────────────────────────────────────────────
+    $(document).on('click', '.edit-msg-btn', function() {
+      const id      = $(this).data('id');
+      const content = $(this).data('content');
+      const bubble  = $(`.message-row[data-id="${id}"] .bubble`);
+      bubble.html(`<textarea class="edit-input" rows="2">${esc(content)}</textarea>
+        <div class="flex items-center gap-2 mt-2">
+          <button class="save-edit-btn px-3 py-1 bg-indigo-500 hover:bg-indigo-400 text-white text-xs rounded-lg transition-all" data-id="${esc(id)}">Save</button>
+          <button class="cancel-edit-btn text-xs text-gray-600 hover:text-white transition-colors" data-id="${esc(id)}" data-original="${esc(content)}">Cancel</button>
+        </div>`);
+      bubble.find('.edit-input').focus();
+    });
+    $(document).on('click', '.save-edit-btn', async function() {
+      const id      = $(this).data('id');
+      const newText = $(`.message-row[data-id="${id}"] .edit-input`).val().trim();
+      if (!newText) return;
+      try {
+        await updateDoc(doc(db, `rooms/${currentRoom.id}/messages/${id}`), { content:newText, edited:true });
+      } catch { showToast('error','Edit failed'); }
+    });
+    $(document).on('click', '.cancel-edit-btn', function() {
+      const id       = $(this).data('id');
+      const original = $(this).data('original');
+      $(`.message-row[data-id="${id}"] .bubble`).html(
+        `<p class="text-[13px] leading-relaxed msg-content" style="word-break:break-word">${parseUserText(original)}</p>`
+      );
+    });
+
+    // ── Lightbox ──────────────────────────────────────────────
+    $(document).on('click', '.msg-img', function() {
+      $('#lightbox-img').attr('src', $(this).attr('src'));
+      $('#lightbox').removeClass('hidden').addClass('flex');
+    });
+
+    // ── Typing ────────────────────────────────────────────────
+    function listenToTyping() {
+      const typingRef = collection(db, `rooms/${currentRoom.id}/typing`);
+      unsubTyping = onSnapshot(typingRef, snap => {
+        const typers = [];
+        snap.forEach(d => {
+          if (String(d.id) !== String(currentUser.id) && (Date.now()-d.data().updated_at?.toMillis?.())<4000)
+            typers.push(d.data().name);
+        });
+        if (typers.length) {
+          const txt = typers.length===1 ? `${typers[0]} is typing…`
+                      : `${typers.slice(0,-1).join(', ')} and ${typers.at(-1)} are typing…`;
+          $('#typing-text').text(txt);
+          $('#typing-bar').removeClass('hidden').addClass('flex');
+        } else {
+          $('#typing-bar').addClass('hidden').removeClass('flex');
+        }
+      });
+    }
+
+    async function handleTyping() {
+      if (!isTyping) {
+        isTyping = true;
+        try {
+          await setDoc(doc(db, `rooms/${currentRoom.id}/typing/${currentUser.id}`),
+            { name:currentUser.name, updated_at:serverTimestamp() });
+        } catch {}
+      }
+      clearTimeout(typingTimer);
+      typingTimer = setTimeout(stopTyping, 2500);
+    }
+
+    async function stopTyping() {
+      if (!isTyping) return;
+      isTyping = false;
+      try { await deleteDoc(doc(db, `rooms/${currentRoom.id}/typing/${currentUser.id}`)); } catch {}
+    }
+
+    // ── Members ───────────────────────────────────────────────
+    $('#members-btn').on('click', () => {
+      const p = document.getElementById('members-panel');
+      p.style.display = p.style.display === 'none' ? 'flex' : 'none';
+      if (p.style.display === 'flex') p.style.flexDirection = 'column';
+    });
+    $('#members-close').on('click', () => { document.getElementById('members-panel').style.display='none'; });
+
+    function loadMembers() {
+      $.ajax({ url:`/api/rooms/members/?room_id=${currentRoom.id}`, method:'GET', xhrFields:{withCredentials:true},
+        success(data) {
+          $('#room-sub').text(`${data.length} member${data.length!==1?'s':''}`);
+          $('#members-list').empty();
+          const groups = { admin:[], moderator:[], member:[] };
+          data.forEach(m => (groups[m.role]||groups.member).push(m));
+          [['Admin',groups.admin],['Moderators',groups.moderator],['Members',groups.member]].forEach(([label,list]) => {
+            if (!list.length) return;
+            $('#members-list').append(`<p class="text-[9px] text-gray-700 uppercase tracking-widest font-medium px-3 py-2 mt-1">${label}</p>`);
+            list.forEach(m => {
+              $('#members-list').append(`
+                <div class="flex items-center gap-2.5 px-3 py-2 hover:bg-white/[0.025] rounded-xl mx-1 cursor-default transition-colors">
+                  <div class="relative flex-shrink-0">
+                    <img src="${esc(m.avatar_url)}" class="w-7 h-7 object-cover rounded-full border border-white/10"
+                      onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(m.name)}&background=1a1a2e&color=818cf8&size=28'"/>
+                    <span class="online-dot absolute -bottom-0.5 -right-0.5"></span>
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <p class="text-xs text-gray-300 truncate font-medium">${esc(m.name)}</p>
+                    <p class="text-[10px] text-gray-700 capitalize">${m.role}</p>
+                  </div>
+                </div>`);
+            });
+          });
+        }
+      });
+    }
+
+    // ── Room header ───────────────────────────────────────────
+    function renderRoomHeader(r) {
+      const initials = (r.name||'R').split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
+      $('#room-avatar').text(initials);
+      $('#room-name').text(r.name);
+      $('#room-sub').text(`${r.member_count} member${r.member_count!==1?'s':''}`);
+      if (r.github_repo) {
+        $('#github-link').attr('href', r.github_repo);
+        $('#github-badge').removeClass('hidden').addClass('flex');
+      }
+    }
+
+    // ── Invite ────────────────────────────────────────────────
+    $('#invite-btn').on('click', () => { $('#invite-modal').removeClass('hidden').addClass('flex'); });
+    $('#close-invite-modal').on('click', () => { $('#invite-modal').addClass('hidden').removeClass('flex'); });
+    $('#copy-invite-btn').on('click', function() {
+      navigator.clipboard?.writeText($('#invite-link-val').val());
+      showToast('success','Link copied!');
+    });
+
+    // ── Voice / Video ─────────────────────────────────────────
+    $('#voice-btn,#video-btn').on('click', () => { $('#coming-soon-modal').removeClass('hidden').addClass('flex'); });
+    $('#close-soon-modal').on('click', ()     => { $('#coming-soon-modal').addClass('hidden').removeClass('flex'); });
+
+    // ── Private AI ────────────────────────────────────────────
+    function appendAIMsg(role, content) {
+      const isAI  = role === 'ai' || role === 'model';
+      const wrap  = document.createElement('div');
+      wrap.className = isAI ? 'ai-msg-bot p-3' : 'ai-msg-user p-3';
+      if (isAI) {
+        const l = document.createElement('p');
+        l.className   = 'text-[10px] text-indigo-400 font-medium mb-1';
+        l.textContent = 'Stack AI';
+        wrap.appendChild(l);
+      }
+      const body = document.createElement('div');
+      body.className = 'text-xs text-gray-300 leading-relaxed md-body';
+      if (isAI) renderMarkdown(body, content);
+      else body.textContent = content;
+      wrap.appendChild(body);
+      document.getElementById('ai-messages').appendChild(wrap);
+      return body;
+    }
+
+    function sendPrivateAI() {
+      const msg = $('#ai-input').val().trim();
+      if (!msg) return;
+      appendAIMsg('user', msg);
+      $('#ai-input').val('');
+      aiHistory.push({ role:'user', content:msg });
+
+      const scrollEl = document.getElementById('ai-messages');
+      requestAnimationFrame(() => {
+          scrollEl.scrollTop = scrollEl.scrollHeight;
+        });
+
+      const wrap = document.createElement('div');
+      wrap.className = 'ai-msg-bot p-3';
+      const l = document.createElement('p');
+      l.className = 'text-[10px] text-indigo-400 font-medium mb-1';
+      l.textContent = 'Stack AI';
+      const body = document.createElement('div');
+      body.className = 'text-xs text-gray-300 leading-relaxed md-body stream-cursor';
+      wrap.appendChild(l);
+      wrap.appendChild(body);
+      document.getElementById('ai-messages').appendChild(wrap);
+      scrollEl.scrollTop = scrollEl.scrollHeight;
+
+      let accumulated = '';
+      streamSSE(
+        `${AI_BASE}/private`,
+        { message:msg, history:aiHistory.slice(-10), room_id:currentRoom.id },
+        text => {
+          accumulated += text;
+          renderMarkdown(body, accumulated);
+          body.classList.add('stream-cursor');
+          scrollEl.scrollTop = scrollEl.scrollHeight;
+        },
+        full => {
+          const finalText = full || accumulated;
+          renderMarkdown(body, finalText);
+          body.classList.remove('stream-cursor');
+          aiHistory.push({ role:'model', content:finalText });
+          scrollEl.scrollTop = scrollEl.scrollHeight;
+          requestAnimationFrame(() => {
+              scrollEl.scrollTop = scrollEl.scrollHeight;
+            });
+        },
+        () => {
+          body.classList.remove('stream-cursor');
+          body.textContent = 'AI error. Try again.';
+        }
+      );
+    }
+
+    $('#ai-send-btn').on('click', sendPrivateAI);
+    $('#ai-input').on('keydown', function(e) {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendPrivateAI(); }
+    });
+
+    $('#clear-ai-btn').on('click', () => {
+      aiHistory = [];
+      $('#ai-messages').html(`
+        <div class="ai-msg-bot p-3">
+          <p class="text-[10px] text-indigo-400 font-medium mb-1">Stack AI</p>
+          <p class="text-xs text-gray-500 leading-relaxed">History cleared. What can I help with?</p>
+        </div>`);
+    });
+
+    // ══════════════════════════════════════════════════════════
+    // VERDICT MODAL  (keep your original — reproduced fully)
+    // ══════════════════════════════════════════════════════════
+    let verdictMsgId   = null;
+    let verdictCode    = '';
+    let verdictLang    = '';
+    let verdictFull    = '';
+    let threadHistory  = [];
+
+    $(document).on('click', '.verdict-btn', function() {
+      verdictMsgId  = $(this).data('msg-id');
+      verdictCode   = decodeURIComponent($(this).data('code'));
+      verdictLang   = $(this).data('lang');
+      verdictFull   = '';
+      threadHistory = [];
+      openVerdictModal(verdictCode, verdictLang);
+    });
+
+ function openVerdictModal(code, lang) {
+
+  // Build modal if it doesn't exist yet
+  if (!document.getElementById('verdict-modal')) {
+    $('body').append(`
+      <div id="verdict-modal" class="fixed inset-0 hidden items-center justify-center modal-bg z-50">
+        <div class="bg-[#0d0d12] border border-white/[0.07] rounded-2xl flex flex-col w-[700px] max-w-[95vw] max-h-[85vh]">
+
+          <!-- Header -->
+          <div class="flex items-center justify-between px-5 py-3 border-b border-white/[0.06] flex-shrink-0">
+            <div class="flex items-center gap-3">
+              <div class="w-7 h-7 bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center rounded-lg">
+                <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                    d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                </svg>
+              </div>
+              <div>
+                <p class="text-xs font-semibold text-white leading-none">AI Code Verdict</p>
+                <p class="text-[10px] text-gray-600 mt-0.5" id="verdict-lang-label">Analysing…</p>
+              </div>
+            </div>
+            <button id="close-verdict-modal" class="text-gray-700 hover:text-white transition-colors p-1">✕</button>
+          </div>
+
+          <!-- Tabs -->
+          <div class="flex gap-5 px-5 border-b border-white/[0.05] flex-shrink-0">
+            <button class="vtab active" data-vtab="verdict">Verdict</button>
+            <button class="vtab" data-vtab="code">Code</button>
+            <button class="vtab" data-vtab="thread">Thread</button>
+          </div>
+
+          <!-- Verdict -->
+          <div id="vtab-verdict" class="flex-1 overflow-y-auto px-5 py-4">
+            <div id="verdict-content" class="text-xs text-gray-500 leading-relaxed stream-cursor">
+              Analysing your code…
+            </div>
+          </div>
+
+          <!-- Code -->
+          <div id="vtab-code" class="hidden flex-1 overflow-auto">
+            <pre id="verdict-code-pre" class="p-5 text-xs font-mono leading-relaxed text-gray-300"
+              style="white-space:pre-wrap;word-break:break-word"></pre>
+          </div>
+
+          <!-- Thread -->
+          <div id="vtab-thread" class="hidden flex-1 flex-col overflow-hidden">
+            <div id="verdict-thread-msgs" class="flex-1 overflow-y-auto p-4 space-y-2"></div>
+            <div class="border-t border-white/[0.05] p-3 flex gap-2">
+              <input type="text" id="verdict-thread-input"
+                placeholder="Ask about this code…"
+                class="flex-1 bg-white/[0.04] border border-white/[0.07] focus:border-indigo-500/40 rounded-lg px-3 py-2 text-xs text-white placeholder-gray-700 outline-none transition-colors"/>
+              <button id="verdict-thread-send"
+                class="px-3 py-2 bg-indigo-500 hover:bg-indigo-400 text-white text-xs rounded-lg transition-all">
+                Send
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    `);
+
+    // Tab switching
+    $(document).on('click', '.vtab', function() {
+      $('.vtab').removeClass('active');
+      $(this).addClass('active');
+
+      const tab = $(this).data('vtab');
+      $('#vtab-verdict, #vtab-code, #vtab-thread')
+        .addClass('hidden')
+        .removeClass('flex');
+
+      const target = $(`#vtab-${tab}`);
+      target.removeClass('hidden');
+
+      if (tab === 'thread') {
+        target.addClass('flex').css('flex-direction', 'column');
+      }
+    });
+
+    $('#close-verdict-modal').on('click', () => {
+      $('#verdict-modal').addClass('hidden').removeClass('flex');
+    });
+
+    $(document).on('click', '#verdict-thread-send', sendVerdictReply);
+    $(document).on('keydown', '#verdict-thread-input', function(e) {
+      if (e.key === 'Enter') sendVerdictReply();
+    });
+  }
+
+  // Reset tabs
+  $('.vtab').removeClass('active');
+  $('.vtab[data-vtab="verdict"]').addClass('active');
+  $('#vtab-verdict').removeClass('hidden');
+  $('#vtab-code, #vtab-thread').addClass('hidden').removeClass('flex');
+
+  $('#verdict-lang-label').text(lang.toUpperCase() + ' analysis');
+  $('#verdict-thread-msgs').empty();
+  $('#verdict-content')
+    .html('Analysing your code…')
+    .addClass('stream-cursor');
+  $('#verdict-code-pre').text(code);
+  $('#verdict-modal').removeClass('hidden').addClass('flex');
+
+  const verdictContentEl = document.getElementById('verdict-content');
+  const verdictScrollEl  = document.getElementById('vtab-verdict');
+
+  verdictFull = '';
+
+  streamSSE(
+    `${AI_BASE}/verdict`,
+    { code, language: lang, message_id: verdictMsgId },
+
+    text => {
+      verdictFull += text;
+      renderMarkdown(verdictContentEl, verdictFull);
+      verdictContentEl.classList.add('stream-cursor');
+
+      requestAnimationFrame(() => {
+        verdictScrollEl.scrollTop = verdictScrollEl.scrollHeight;
+      });
+    },
+
+    full => {
+      verdictFull = full || verdictFull;
+      renderMarkdown(verdictContentEl, verdictFull);
+      verdictContentEl.classList.remove('stream-cursor');
+
+      requestAnimationFrame(() => {
+        verdictScrollEl.scrollTop = verdictScrollEl.scrollHeight;
+      });
+    },
+
+    () => {
+      verdictContentEl.textContent = 'Analysis failed. Try again.';
+      verdictContentEl.classList.remove('stream-cursor');
+    }
+  );
+}
+
+
+
+function sendVerdictReply() {
+
+  const input = $('#verdict-thread-input');
+  const msg   = input.val().trim();
+  if (!msg) return;
+
+  input.val('');
+
+  const threadMsgs = document.getElementById('verdict-thread-msgs');
+
+  // User bubble
+  const userBubble = document.createElement('div');
+  userBubble.className = 'ai-msg-user p-2.5 text-xs text-gray-200';
+  userBubble.textContent = msg;
+  threadMsgs.appendChild(userBubble);
+
+  requestAnimationFrame(() => {
+    threadMsgs.scrollTop = threadMsgs.scrollHeight;
+  });
+
+  threadHistory.push({ role: 'user', content: msg });
+
+  // AI bubble
+  const aiBubble = document.createElement('div');
+  aiBubble.className = 'ai-msg-bot p-2.5';
+
+  const label = document.createElement('p');
+  label.className = 'text-[10px] text-indigo-400 font-medium mb-1';
+  label.textContent = 'Stack AI';
+
+  const body = document.createElement('div');
+  body.className = 'text-xs text-gray-300 leading-relaxed md-body stream-cursor';
+
+  aiBubble.appendChild(label);
+  aiBubble.appendChild(body);
+  threadMsgs.appendChild(aiBubble);
+
+  requestAnimationFrame(() => {
+    threadMsgs.scrollTop = threadMsgs.scrollHeight;
+  });
+
+  let accumulated = '';
+
+  streamSSE(
+    `${AI_BASE}/verdict/reply`,
+    {
+      content: msg,
+      verdict_context: verdictFull,
+      thread_history: threadHistory.slice(-8)
+    },
+
+    text => {
+      accumulated += text;
+      renderMarkdown(body, accumulated);
+      body.classList.add('stream-cursor');
+
+      requestAnimationFrame(() => {
+        threadMsgs.scrollTop = threadMsgs.scrollHeight;
+      });
+    },
+
+    full => {
+      const finalText = full || accumulated;
+      renderMarkdown(body, finalText);
+      body.classList.remove('stream-cursor');
+
+      threadHistory.push({ role: 'ai', content: finalText });
+
+      requestAnimationFrame(() => {
+        threadMsgs.scrollTop = threadMsgs.scrollHeight;
+      });
+    },
+
+    () => {
+      body.classList.remove('stream-cursor');
+      body.textContent = 'Reply failed. Try again.';
+    }
+  );
+}
+
+    // ══════════════════════════════════════════════════════════
+    // UTILITIES
+    // ══════════════════════════════════════════════════════════
+
+    function renderMarkdown(el, text) {
+      if (!el) return;
+      el.innerHTML = marked.parse(text || '');
+      el.querySelectorAll('pre code').forEach(b => hljs.highlightElement(b));
+      el.querySelectorAll('.copy-code-btn').forEach(btn => {
+        btn.onclick = function() {
+          const code = this.closest('.code-wrap')?.querySelector('code')?.innerText;
+          navigator.clipboard?.writeText(code||'');
+          this.textContent = 'Copied';
+          this.classList.add('copied');
+          setTimeout(() => {
+            this.innerHTML = `<svg width="11" height="11" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+            </svg>Copy`;
+            this.classList.remove('copied');
+          }, 2000);
+        };
+      });
+    }
+
+    function streamSSE(url, body, onChunk, onDone, onError) {
+      fetch(url, {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json' },
+        credentials:'include',
+        body:JSON.stringify(body)
+      }).then(async res => {
+        if (!res.ok) { onError?.(`Request failed ${res.status}`); return; }
+        const reader  = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer    = '';
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream:true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop();
+          for (const line of lines) {
+            if (!line.startsWith('data:')) continue;
+            const raw = line.slice(5).trim();
+            try {
+              const evt = JSON.parse(raw);
+              if (evt.error)       { onError?.(evt.error); return; }
+              if (evt.done)        { onDone?.(evt.full);   return; }
+              if (evt.text)          onChunk(evt.text);
+            } catch {}
+          }
+        }
+        onDone?.('');
+      }).catch(e => onError?.(e.message));
+    }
+
+    function scrollToBottom(smooth = true, force = false) {
+      const el = document.getElementById('messages');
+      if (!el) return;
+    
+      // Only auto-scroll if user is near bottom OR forced
+      if (force || isNearBottom()) {
+        requestAnimationFrame(() => {
+          el.scrollTo({
+            top: el.scrollHeight,
+            behavior: smooth ? 'smooth' : 'auto'
+          });
+        });
+      }
+    }
+
+    function isNearBottom() {
+      const el = document.getElementById('messages');
+      return el.scrollHeight - el.scrollTop - el.clientHeight < 150;
+    }
+
+    function formatTime(date) {
+      return date.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit', hour12:true });
+    }
+
+    function autoDetectLang(code) {
+      if (/def |import |print\(/.test(code))           return 'python';
+      if (/function |const |let |=>/.test(code))        return 'javascript';
+      if (/public class|System\.out/.test(code))        return 'java';
+      if (/#include|cout|cin/.test(code))               return 'cpp';
+      if (/SELECT|FROM|WHERE/i.test(code))              return 'sql';
+      return 'plaintext';
+    }
+
+    function guessLang(filename) {
+      const ext = filename.split('.').pop().toLowerCase();
+      const map  = {
+        js:'javascript', ts:'typescript', py:'python',
+        java:'java', cpp:'cpp', c:'cpp', cs:'csharp',
+        css:'css', html:'html', json:'json', sql:'sql',
+        rs:'rust', go:'go', md:'markdown', txt:'plaintext',
+        sh:'shell', yml:'yaml', yaml:'yaml', xml:'xml', php:'php'
+      };
+      return map[ext] || 'plaintext';
+    }
+
+    function langColor(lang) {
+      const map = {
+        javascript:'#f7df1e', typescript:'#3178c6', python:'#3572a5',
+        java:'#b07219', cpp:'#f34b7d', css:'#563d7c', html:'#e34c26',
+        json:'#292929', rust:'#dea584', go:'#00add8', sql:'#e38c00',
+        markdown:'#083fa1', plaintext:'#555', shell:'#89e051',
+        csharp:'#178600', php:'#4f5d95', yaml:'#cb171e'
+      };
+      return map[lang] || '#6366f1';
+    }
+
+    function esc(s) {
+      return String(s||'')
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+        .replace(/>/g,'&gt;').replace(/"/g,'&quot;')
+        .replace(/'/g,'&#39;');
+    }
+
+    function showToast(type, msg) {
+      const icons = { success:'✓', error:'✕', info:'ℹ', warning:'⚠' };
+      const colors= { success:'#22c55e', error:'#ef4444', info:'#818cf8', warning:'#f59e0b' };
+      $('#toast-icon').text(icons[type]||'ℹ').css('color', colors[type]||'#818cf8');
+      $('#toast-msg').text(msg);
+      $('#toast').addClass('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => $('#toast').removeClass('show'), 2800);
+    }
+
+  } // end init()
+}); // end document.ready
+</script>
+
+</body>
+</html>
+
